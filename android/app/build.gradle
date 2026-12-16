@@ -1,0 +1,34 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.lasthope.game'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.lasthope.game"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "0.1.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // ملفات اللعبة (HTML/JS/CSS) تُقرأ مباشرة من المجلد www في جذر المشروع
+    sourceSets {
+        main {
+            assets.srcDirs = ['../../www']
+        }
+    }
+}

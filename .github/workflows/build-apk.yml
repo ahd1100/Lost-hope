@@ -1,0 +1,62 @@
+name: Build LAST HOPE APK
+
+# يبني ملف APK تلقائياً عند كل رفع إلى main، وينشره في قسم Releases
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: تنزيل الكود
+        uses: actions/checkout@v4
+
+      - name: فحص ملفات الجافاسكربت
+        run: |
+          for f in www/js/*.js; do node --check "$f" || exit 1; done
+
+      - name: تجهيز Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: تجهيز Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: تجهيز Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: بناء APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: تسمية الملف
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/LAST-HOPE.apk
+          ls -la dist
+
+      - name: رفع APK كملف مرفق للتشغيل
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAST-HOPE-apk
+          path: dist/LAST-HOPE.apk
+
+      - name: نشر النسخة في Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: LAST HOPE — نسخة ${{ github.run_number }}
+          body: |
+            نسخة قابلة للتثبيت من اللعبة (Android، تعمل دون إنترنت).
+            نزّل الملف **LAST-HOPE.apk** وثبّته (قد تحتاج السماح بالتثبيت من مصادر غير معروفة).
+          files: dist/LAST-HOPE.apk
+          make_latest: true

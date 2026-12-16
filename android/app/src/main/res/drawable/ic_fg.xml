@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- شعاع أحمر خافت + مثلث تحذير يرمز للأمل الأخير -->
+    <path android:fillColor="#7A1414" android:pathData="M54,26 L84,78 L24,78 Z" />
+    <path android:fillColor="#0A0A0C" android:pathData="M54,38 L74,72 L34,72 Z" />
+    <path android:fillColor="#D9D6CF" android:pathData="M51,48 L57,48 L56,62 L52,62 Z" />
+    <path android:fillColor="#D9D6CF" android:pathData="M51.5,65 L56.5,65 L56.5,70 L51.5,70 Z" />
+</vector>

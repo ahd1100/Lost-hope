@@ -1,0 +1,4 @@
+// ملف البناء الرئيسي — يحدد إصدار أداة بناء أندرويد فقط
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}
