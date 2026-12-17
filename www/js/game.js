@@ -725,9 +725,9 @@
     }
     var o = t.o;
     switch (o.type) {
-      case 'crate': P.busy = 0.9; P.busyObj = o; emitNoise(o.x, 90); LH.audio.step(true); break;
+      case 'crate': P.busy = 0.9; P.busyObj = null; finishSearch(o); emitNoise(o.x, 90); LH.audio.step(true); break;
       case 'car':
-        if (o.loot && !S.searched[o.id]) { P.busy = 0.9; P.busyObj = o; emitNoise(o.x, 120); LH.audio.step(true); }
+        if (o.loot && !S.searched[o.id]) { P.busy = 0.9; P.busyObj = null; finishSearch(o); emitNoise(o.x, 120); LH.audio.step(true); }
         else if (!o.alarmT) startAlarm(o);
         break;
       case 'note':
@@ -781,7 +781,7 @@
     if (o.kind === 'radio') LH.ui.say(LH.pick(RADIO_LINES), 4500);
     else LH.ui.say('أستريح قليلاً... ثم أكمل. سارة بانتظاري.', 3500);
   }
-  function finishSearch(o) { S.searched[o.id] = true; give(o.give); game.save(); }
+  function finishSearch(o) { S.searched[o.id] = true; give(o.give || o.loot); game.save(); }
 
   /* ---------- المتجر ---------- */
   game.buy = function (k) {
