@@ -19,15 +19,13 @@
       <div class="bar"><span class="lbl">الكشاف</span><div class="track"><div id="bt-fill" class="fill bt"></div></div><span id="bt-num" class="num"></span></div>
     </div>
     <div id="hud-tr">
-      <div id="hud-day">اليوم 47 — Raven City</div>
+      <div id="hud-day"></div>
       <div id="hud-weapon"></div>
       <div id="hud-items"></div>
       <div id="hud-obj"></div>
     </div>
-    <div id="hud-btns">
-      <button id="btn-inv" aria-label="المخزون">🎒</button>
-      <button id="btn-pause" aria-label="إيقاف مؤقت">⏸</button>
-    </div>
+    <div id="hud-btns"><button id="btn-pause" aria-label="إيقاف مؤقت">⏸</button></div>
+    <div id="minimap"><canvas id="mm" width="640" height="54"></canvas><div id="mm-name"></div></div>
     <div id="boss" class="hidden"><div id="boss-name">الحارس المتحور</div><div class="track"><div id="boss-fill" class="fill hp"></div></div></div>
     <div id="toasts"></div>
     <div id="room-name"></div>
@@ -35,51 +33,59 @@
     <div id="prompt"></div>
   </div>
 
-  <!-- ===== أزرار اللمس ===== -->
+  <!-- ===== أزرار اللمس (قابلة للسحب والتكبير) ===== -->
   <div id="touch" class="hidden">
-    <button class="tb big"  style="left:20px;bottom:24px"  data-act="left">◀</button>
-    <button class="tb big"  style="left:108px;bottom:24px" data-act="right">▶</button>
-    <button class="tb sm"   style="left:20px;bottom:112px" data-act="crouch">انحناء</button>
-    <button class="tb sm"   style="left:96px;bottom:112px" data-act="run">ركض</button>
-
-    <button class="tb huge" style="right:24px;bottom:24px"  data-act="attack">هجوم</button>
-    <button class="tb big"  style="right:126px;bottom:24px" data-act="jump">قفز</button>
-    <button class="tb big"  id="btn-interact" style="right:24px;bottom:122px" data-act="interact">تفاعل</button>
-    <button class="tb sm"   style="right:106px;bottom:112px" data-act="throw">رمي</button>
-    <button class="tb sm"   style="right:182px;bottom:112px" data-act="reload">تذخير</button>
-    <button class="tb sm"   style="right:222px;bottom:30px" data-act="switch">سلاح</button>
-    <button class="tb sm"   style="right:222px;bottom:180px" data-act="heal">علاج</button>
-    <button class="tb sm"   style="right:296px;bottom:30px" data-act="flash">كشاف</button>
+    <div id="stick" class="ctl" data-ctl="stick"><div id="stick-knob"></div><span class="arr l">◀</span><span class="arr r">▶</span></div>
+    <button class="tb ctl" data-ctl="crouch"   data-act="crouchT"  ><i>⤓</i><b>انحناء</b></button>
+    <button class="tb ctl" data-ctl="jump"     data-act="jump"     ><i>⤒</i><b>قفز</b></button>
+    <button class="tb ctl huge" data-ctl="attack" data-act="attack"><i>✶</i><b>إطلاق</b></button>
+    <button class="tb ctl" id="btn-interact" data-ctl="interact" data-act="interact"><i>✋</i><b>تفاعل</b></button>
+    <button class="tb ctl" data-ctl="switch"   data-act="switch"   ><i>⇄</i><b>سلاح</b></button>
+    <button class="tb ctl" data-ctl="bag"      data-act="inv"      ><i>🎒</i><b>شنطة</b></button>
+    <button class="tb ctl" data-ctl="heal"     data-act="heal"     ><i>✚</i><b>علاج</b></button>
+  </div>
+  <div id="edit-bar" class="hidden">
+    <div class="eb-title">تخصيص الأزرار — اسحب أي زر لمكانه الجديد</div>
+    <label class="eb-row"><span id="eb-sel">اختر زراً</span><input type="range" id="eb-size" min="60" max="170" value="100"></label>
+    <div class="btnrow"><button class="btn small" id="eb-reset">إعادة الضبط</button><button class="btn small" id="eb-done">تم</button></div>
   </div>
 
-  <!-- ===== الشاشات ===== -->
-  <div id="intro" class="screen hidden">
-    <div id="intro-title"></div>
-    <div id="intro-sub"></div>
-    <div id="intro-logo">LAST HOPE</div>
-    <button id="intro-skip" class="btn small">تخطي ⏭</button>
+  <!-- ===== القصة ===== -->
+  <div id="story" class="screen hidden">
+    <canvas id="story-cv"></canvas>
+    <div id="story-title"></div>
+    <div id="story-text"></div>
+    <div id="story-hint">اضغط للمتابعة</div>
+    <button id="story-skip" class="btn small">تخطي ⏭</button>
   </div>
 
+  <!-- ===== القائمة الرئيسية ===== -->
   <div id="menu" class="screen hidden">
-    <div class="logo">LAST HOPE</div>
-    <div class="tagline">RAVEN CITY — 2032</div>
-    <div class="menu-btns">
-      <button class="btn" id="m-new">لعبة جديدة</button>
-      <button class="btn" id="m-continue">متابعة</button>
-      <button class="btn" id="m-settings">الإعدادات</button>
-      <button class="btn" id="m-collection">المقتنيات</button>
-      <button class="btn" id="m-exit">خروج</button>
+    <div class="menu-art"><img src="img/menu-art.jpg" alt=""><div class="art-fade"></div></div>
+    <div class="menu-side">
+      <div class="menu-chap">الفصل الأول</div>
+      <div class="menu-list">
+        <button class="mbtn" id="m-new"><span>لعبة جديدة</span></button>
+        <button class="mbtn" id="m-continue"><span>متابعة</span></button>
+        <button class="mbtn" id="m-settings"><span>الإعدادات</span></button>
+        <button class="mbtn" id="m-collection"><span>المقتنيات</span></button>
+        <button class="mbtn" id="m-exit"><span>خروج</span></button>
+      </div>
+      <div class="ver">v<span id="ver"></span></div>
     </div>
-    <div class="ver">v<span id="ver"></span></div>
   </div>
+
+  <!-- ===== تأثير التلفاز ===== -->
+  <div id="tv" class="hidden"><canvas id="tv-cv" width="192" height="108"></canvas><div class="tv-roll"></div></div>
 
   <div id="settings" class="screen panelwrap hidden">
     <div class="panel">
       <h2>الإعدادات</h2>
       <label class="row">مستوى الصوت <input type="range" id="s-vol" min="0" max="100"></label>
       <label class="row">شفافية الأزرار <input type="range" id="s-bo" min="30" max="100"></label>
-      <label class="row">حجم الأزرار <input type="range" id="s-bs" min="70" max="130"></label>
+      <label class="row">حجم الأزرار (الكل) <input type="range" id="s-bs" min="70" max="130"></label>
       <label class="row">الاهتزاز <input type="checkbox" id="s-vib"></label>
+      <div class="btnrow"><button class="btn small" id="s-edit">✥ تخصيص مكان الأزرار وحجمها</button></div>
       <div class="btnrow">
         <button class="btn small danger" id="s-del">حذف التقدم المحفوظ</button>
         <button class="btn small" id="s-back">رجوع</button>
@@ -95,20 +101,48 @@
     </div>
   </div>
 
-  <div id="inventory" class="screen panelwrap hidden">
-    <div class="panel wide">
-      <h2>المخزون</h2>
-      <div id="inv-body"></div>
-      <div class="btnrow"><button class="btn small" id="i-close">إغلاق</button></div>
+  <!-- ===== الشنطة (على طراز حقيبة Resident Evil) ===== -->
+  <div id="inventory" class="screen hidden">
+    <div class="case">
+      <div class="case-head">
+        <div class="case-title">الشنطة</div>
+        <div class="case-tabs" id="inv-tabs">
+          <button data-tab="items" class="on">الأغراض</button>
+          <button data-tab="weapons">الأسلحة</button>
+          <button data-tab="files">الأوراق</button>
+        </div>
+        <div class="case-scrap">⚙ <b id="inv-scrap">0</b></div>
+        <button class="case-x" id="i-close">✕</button>
+      </div>
+      <div class="case-body">
+        <div class="case-grid-wrap"><div id="inv-grid" class="case-grid"></div></div>
+        <div class="case-detail">
+          <div id="inv-big" class="big-ic"></div>
+          <div id="inv-name" class="d-name"></div>
+          <div id="inv-desc" class="d-desc"></div>
+          <div id="inv-acts" class="d-acts"></div>
+        </div>
+      </div>
+      <div class="case-foot">
+        <div class="ecg"><canvas id="ecg" width="300" height="70"></canvas><div id="ecg-state">جيد</div></div>
+        <div class="case-btns">
+          <button class="btn small" id="inv-flash">الكشاف: تلقائي</button>
+          <button class="btn small" id="inv-reload">تذخير</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <div id="note" class="screen panelwrap hidden">
-    <div class="panel">
-      <h2 id="note-title"></h2>
-      <p id="note-text" class="story"></p>
-      <div class="btnrow"><button class="btn small" id="note-close">متابعة</button></div>
+  <!-- ===== ورقة ملاحظة ===== -->
+  <div id="note" class="screen hidden">
+    <div id="paper" class="paper doc">
+      <i class="tape t1"></i><i class="tape t2"></i><i class="stain"></i>
+      <div class="p-head"><div class="p-from" id="paper-from"></div><div class="p-date" id="paper-date"></div></div>
+      <div class="p-title" id="paper-title"></div>
+      <div class="p-text" id="paper-text"></div>
+      <div class="p-stamp" id="paper-stamp"></div>
     </div>
+    <button class="btn small" id="note-close">طيّ الورقة</button>
   </div>
 
   <div id="dialog" class="screen panelwrap hidden">
@@ -118,6 +152,22 @@
       <div class="choices" id="dlg-choices"></div>
     </div>
   </div>
+
+  <!-- ===== متجر سمير ===== -->
+  <div id="shop" class="screen panelwrap hidden">
+    <div class="panel wide shop">
+      <h2>سمير — تاجر الناجين</h2>
+      <p id="shop-line" class="story"></p>
+      <div class="shop-scrap">⚙ مواردك: <b id="shop-scrap">0</b></div>
+      <div class="shop-cols">
+        <div><div class="sec">شراء</div><div id="shop-buy" class="shop-list"></div></div>
+        <div><div class="sec">بيع (بنصف السعر)</div><div id="shop-sell" class="shop-list"></div></div>
+      </div>
+      <div class="btnrow"><button class="btn small" id="shop-close">إغلاق</button></div>
+    </div>
+  </div>
+
+  <div id="savefx" class="hidden"><div id="savefx-ic"></div><div id="savefx-t">تم الحفظ</div></div>
 
   <div id="pause" class="screen panelwrap hidden">
     <div class="panel">
@@ -130,8 +180,9 @@
     </div>
   </div>
 
-  <div id="gameover" class="screen panelwrap hidden">
-    <div class="panel dead">
+  <div id="gameover" class="screen hidden">
+    <img class="go-face" src="img/zombie-face.jpg" alt="">
+    <div class="go-box">
       <h2>لقد متّ</h2>
       <p class="story">العدوى لا ترحم... لكن الأمل لم ينتهِ بعد.</p>
       <div class="choices">
@@ -143,7 +194,7 @@
 
   <div id="end" class="screen panelwrap hidden">
     <div class="panel wide">
-      <h2>نهاية المرحلة الأولى: المستشفى</h2>
+      <h2 id="end-title">نهاية الفصل الأول</h2>
       <p class="story" id="end-text"></p>
       <div id="end-stats"></div>
       <div class="btnrow"><button class="btn" id="e-menu">القائمة الرئيسية</button></div>
@@ -167,8 +218,12 @@
 <script src="js/audio.js"></script>
 <script src="js/input.js"></script>
 <script src="js/data.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/levels2.js"></script>
 <script src="js/game.js"></script>
+<script src="js/chars.js"></script>
 <script src="js/render.js"></script>
+<script src="js/story.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>
