@@ -270,11 +270,12 @@
 
   /* ---------- آدم والشخصيات البشرية ---------- */
   var PAL_ADAM = { skin: '#c9a27e', hair: '#1c130d', shirt: '#7a2222', pants: '#1f2a3a', boots: '#101216' };
+  C.PAL_ADAM = PAL_ADAM;
   C.adam = function (c, P, S, wpn, t, state) {
     var o = {
-      style: 'adam', pal: PAL_ADAM, face: P.faceVis, t: t, phase: P.phase, speed: P.ground ? Math.min(1, Math.abs(P.vx) / 255) : 0,
+      style: 'adam', pal: PAL_ADAM, face: Math.sin(P.faceVis * Math.PI / 2), t: t, phase: P.phase, speed: P.ground ? Math.min(1, Math.abs(P.vx) / 255) : 0,
       crouch: P.crouch ? 1 : 0, lean: P.lean, arms: 'weapon', weapon: wpn, recoil: P.recoil > 0.07, muzzle: P.flash > 0,
-      hit: P.hurtFlash > 0 ? P.hurtFlash : 0, burn: P.burn > 0, air: !P.ground, kneePads: true, squash: P.landT > 0 ? P.landT * 3 : 0,
+      hit: P.hurtFlash > 0 ? P.hurtFlash : 0, burn: P.burn > 0, air: !P.ground, kneePads: true, squash: (P.landT > 0 ? P.landT * 3 : 0) + (P.turnT > 0 ? 0.35 * Math.sin((1 - P.turnT / 0.36) * Math.PI) : 0),
       brow: S.hp < 30 ? 1.5 : 0
     };
     if (P.swing > 0 && P.swingDur) o.swingP = 1 - P.swing / P.swingDur;
@@ -311,6 +312,7 @@
     if (ty === 'screamer') { o.longHairFront = true; o.longHair = true; o.headTilt = e.windup > 0 ? -0.9 : -0.25; o.arms = e.windup > 0 ? 'scream' : 'hang'; o.jaw = e.windup > 0 ? 1.8 : 0.9; o.hunch = e.windup > 0 ? -4 : 1; o.speed = moving ? 0.7 : 0.05; o.stride = moving ? 18 : 2; o.shortSleeve = true; o.armScale = 1.1; o.torsoW = 6.5; o.legW = 7; o.hairTufts = false; }
     if (e.windup > 0 && ty !== 'screamer') { o.arms = 'raise'; o.armScale = ty === 'brute' ? 0.9 : 0.8; o.leanAdd = -4; }
     if (e.stun > 0) { o.headTilt = 0.5; o.leanAdd = -5; }
+    if (def.elite) { o.pal = Object.assign({}, o.pal, { skin: '#7d6a5c', shirt: '#3b1717' }); o.scale = (o.scale || 1) * 1.08; o.armScale = (o.armScale || 1) * 1.1; }
     return rig(c, x, G, o);
   };
 

@@ -7,7 +7,7 @@
   'use strict';
   var $ = LH.$;
   var ui = LH.ui = {};
-  var OVERLAYS = ['note', 'dialog', 'shop', 'inventory', 'pause', 'settings', 'collection', 'confirm'];
+  var OVERLAYS = ['note', 'dialog', 'shop', 'inventory', 'pause', 'settings', 'collection', 'confirm', 'wires'];
   var cache = {}, lastMM = 0, subT = null, saveT = null, settingsFrom = 'menu', noteFrom = null, tvTimer = null, ecgTimer = null;
 
   function show(id) { $(id).classList.remove('hidden'); }
@@ -41,6 +41,8 @@
 
     $('btn-pause').onclick = function () { click(); ui.pause(); };
     $('p-resume').onclick = function () { click(); closeOv('pause'); };
+    $('p-restart').onclick = function () { click(); confirmBox('الرجوع إلى آخر نقطة حفظ؟ ستفقد التقدم بعدها.', function () { closeOv('pause'); LH.drive && LH.drive.stop && LH.drive.stop(); ui.startGame(false, true); }); };
+    $('wr-cancel').onclick = function () { click(); closeOv('wires'); };
     $('p-settings').onclick = function () { click(); openSettings('pause'); };
     $('p-menu').onclick = function () { click(); LH.game.save(); closeOv('pause'); ui.toMenu(); };
     $('s-back').onclick = function () { click(); saveSettings(); hide('settings'); if (settingsFrom === 'pause') show('pause'); };
@@ -80,12 +82,73 @@
   /* ---------- القائمة ---------- */
   ui.refreshMenu = function () { $('m-continue').disabled = !LH.game.hasSave(); };
   ui.toMenu = function () {
+    if (LH.drive && LH.drive.active) LH.drive.stop(); ui.driveMode(false);
     LH.scene = 'menu'; LH.paused = false; LH.input.clear();
     hide('hud'); hide('touch'); hide('gameover'); hide('end'); hide('story'); hide('tv');
     OVERLAYS.forEach(hide);
     $('menu').classList.remove('tvoff'); show('menu');
     LH.audio.setTension(0); LH.audio.setAmbience('indoor'); LH.audio.setZone('room'); LH.audio.staticOn(false);
     ui.refreshMenu();
+    var pr = LH.loadJSON('lh_profile', null); $('who').textContent = pr && pr.name ? 'اللاعب: ' + pr.name : '';
+  };
+  /* ---------- الشعار وتسجيل الدخول ---------- */
+  ui.boot = function () {
+    LH.scene = 'menu'; hide('hud'); hide('touch');
+    show('splash');
+    var prof = LH.loadJSON('lh_profile', null);
+    var finish = function () { ui.toMenu(); };
+    setTimeout(function () {
+      hide('splash');
+      if (prof && prof.name) { finish(); return; }
+      show('login');
+    }, 4000);
+    var done = function (p) { LH.saveJSON('lh_profile', p); hide('login'); LH.audio.init(); finish(); };
+    $('lg-google').onclick = function () { LH.audio.init(); click(); $('lg-note').textContent = 'الدخول بـ Google يحتاج اتصالاً بالإنترنت وسيتوفر في تحديث قادم. تابع كضيف أو أنشئ حساباً محلياً.'; };
+    $('lg-guest').onclick = function () { LH.audio.init(); click(); done({ type: 'guest', name: 'ضيف' }); };
+    $('lg-create').onclick = function () { LH.audio.init(); click(); show('lg-form'); $('lg-note').textContent = 'الحساب يُحفظ على هذا الجهاز.'; $('lg-name').focus(); };
+    $('lg-ok').onclick = function () { var n = $('lg-name').value.trim(); if (!n) { $('lg-note').textContent = 'اكتب اسماً أولاً'; return; } click(); done({ type: 'local', name: n }); };
+  };
+  /* تعتيم قصير للانتقال بين الممرات */
+  ui.fade = function (mid) {
+    var f = $('fade'); LH.paused = true; f.classList.add('on');
+    setTimeout(function () { mid(); setTimeout(function () { f.classList.remove('on'); LH.paused = false; LH.input.clear(); }, 350); }, 650);
+  };
+  /* ---------- لغز الأسلاك (مثل Among Us) ---------- */
+  var WCOL = ['#e5322d', '#2f6fe8', '#f2c230', '#e84fb8'];
+  ui.showWires = function (cb) {
+    LH.paused = true; show('wires');
+    var L = $('wr-l'), R = $('wr-r'), svg = $('wr-svg'); L.innerHTML = ''; R.innerHTML = ''; svg.innerHTML = '';
+    var order = [0, 1, 2, 3].sort(function () { return Math.random() - 0.5; }), sel = null, done = 0;
+    var box = $('wr-box'), bw = box.clientWidth || 480;
+    function ty(i) { return 22 + i * 52; }
+    for (var i = 0; i < 4; i++) {
+      (function (i) {
+        var a = document.createElement('div'); a.className = 'wr-t'; a.style.background = WCOL[i]; a.style.top = ty(i) + 'px'; L.appendChild(a);
+        a.onclick = function () { LH.audio.click(); if (sel) sel.classList.remove('sel'); sel = a; a.classList.add('sel'); a._i = i; };
+        var b = document.createElement('div'); b.className = 'wr-t'; b.style.background = WCOL[order[i]]; b.style.top = ty(i) + 'px'; R.appendChild(b);
+        b.onclick = function () {
+          if (!sel) return;
+          var li = sel._i;
+          if (order[i] === li) {
+            LH.audio.pickup(); sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done');
+            var ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            ln.setAttribute('x1', 40); ln.setAttribute('y1', ty(li) + 12); ln.setAttribute('x2', bw - 40); ln.setAttribute('y2', ty(i) + 12);
+            ln.setAttribute('stroke', WCOL[li]); ln.setAttribute('stroke-width', 6); ln.setAttribute('stroke-linecap', 'round'); svg.appendChild(ln);
+            sel = null; done++;
+            if (done === 4) { LH.audio.generator(); setTimeout(function () { closeOv('wires'); cb(); }, 600); }
+          } else { LH.audio.deny(); b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); sel.classList.remove('sel'); sel = null; }
+        };
+      })(i);
+    }
+  };
+  /* وضع القيادة: إخفاء عناصر المشي وتغيير أسماء الأزرار */
+  var DRV_LBL = { jump: 'مسار ↑', crouch: 'مسار ↓', attack: 'نيترو' }, DRV_ORIG = {};
+  ui.driveMode = function (on) {
+    document.body.classList.toggle('drive', !!on);
+    ['jump', 'crouch', 'attack'].forEach(function (k) {
+      var b = document.querySelector('[data-ctl="' + k + '"] b'); if (!b) return;
+      if (on) { DRV_ORIG[k] = DRV_ORIG[k] || b.textContent; b.textContent = DRV_LBL[k]; } else if (DRV_ORIG[k]) b.textContent = DRV_ORIG[k];
+    });
   };
   ui.newGame = function () {
     var go = function () {
@@ -234,7 +297,7 @@
   }
 
   /* ---------- الأوراق ---------- */
-  var HAND = { n2: 1, n6: 1, s2: 1, s3: 1, t2: 1 };
+  var HAND = { n2: 1, n6: 1, s2: 1, s3: 1, t2: 1, h2: 1, k4: 1, k5: 1, k3: 1 };
   var STAMP = { n3: 'سرّي', t3: 'سرّي', n1: 'محظور', s1: 'عاجل', g2: 'رسمي' };
   ui.showNote = function (id, from) {
     var n = LH.NOTES[id]; if (!n) return;
@@ -404,7 +467,7 @@
   ui.showEnd = function (st) {
     LH.paused = true; hide('touch'); hide('hud'); LH.audio.setTension(0);
     var m = Math.floor(st.time / 60);
-    $('end-text').textContent = 'خرج آدم من تحت الأرض بصوت أخته في أذنه... الفصل الأول انتهى، وما زال الأمل الأخير حيّاً.';
+    $('end-text').textContent = 'في القبو المظلم وجد آدم الناجين مختبئين وخائفين... لكن سارة ليست بينهم بعد. الحكاية لم تنتهِ.\n\nيتبع...';
     $('end-stats').innerHTML = '<div class="stat"><span>الأعداء المقتولون</span><b>' + st.kills + '</b></div><div class="stat"><span>الطلقات</span><b>' + st.shots + '</b></div><div class="stat"><span>اغتيالات صامتة</span><b>' + (st.stealth || 0) + '</b></div><div class="stat"><span>الوقت</span><b>' + m + ' دقيقة</b></div><div class="stat"><span>ليلى</span><b>' + (st.helped ? 'ساعدتها' : 'لم تساعدها') + '</b></div>';
     show('end');
   };

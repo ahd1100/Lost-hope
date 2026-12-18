@@ -61,7 +61,7 @@
 
   <!-- ===== القائمة الرئيسية ===== -->
   <div id="menu" class="screen hidden">
-    <div class="menu-art"><img src="img/menu-art.jpg" alt=""><div class="art-fade"></div></div>
+    <div class="menu-art"><img src="img/menu-art.jpg" alt=""><div class="art-fade"></div><div class="menu-title"><b>LAST HOPE</b><i>الأمل الأخير</i></div></div>
     <div class="menu-side">
       <div class="menu-chap">الفصل الأول</div>
       <div class="menu-list">
@@ -72,6 +72,22 @@
         <button class="mbtn" id="m-exit"><span>خروج</span></button>
       </div>
       <div class="ver">v<span id="ver"></span></div>
+      <div class="who" id="who"></div>
+    </div>
+  </div>
+
+  <!-- ===== شعار الستديو وتسجيل الدخول ===== -->
+  <div id="fade"></div>
+  <div id="splash" class="hidden"><img src="img/studio.jpg" alt=""></div>
+  <div id="login" class="hidden">
+    <div class="lg-bg"></div>
+    <img class="lg-logo" src="img/studio.jpg" alt="">
+    <div class="lg-box">
+      <button class="lgbtn" id="lg-google"><b>G</b><span>المتابعة باستخدام Google</span></button>
+      <button class="lgbtn" id="lg-guest"><b>👤</b><span>المتابعة كضيف</span></button>
+      <button class="lgbtn" id="lg-create"><b>＋</b><span>إنشاء حساب</span></button>
+      <div id="lg-form" class="hidden"><input id="lg-name" maxlength="16" placeholder="اسم اللاعب" autocomplete="off"><button class="lgbtn ok" id="lg-ok"><span>تأكيد</span></button></div>
+      <div id="lg-note"></div>
     </div>
   </div>
 
@@ -174,6 +190,7 @@
       <h2>إيقاف مؤقت</h2>
       <div class="choices">
         <button class="btn" id="p-resume">متابعة</button>
+        <button class="btn" id="p-restart">إعادة من آخر حفظ</button>
         <button class="btn" id="p-settings">الإعدادات</button>
         <button class="btn" id="p-menu">القائمة الرئيسية</button>
       </div>
@@ -201,6 +218,15 @@
     </div>
   </div>
 
+  <div id="wires" class="screen panelwrap hidden">
+    <div class="panel wide">
+      <h2>لوحة الأسلاك</h2>
+      <p class="story" style="margin:2px 0 6px">صِل كل سلك بنهايته من نفس اللون لإعادة الكهرباء إلى البوابة.</p>
+      <div id="wr-box"><svg id="wr-svg"></svg><div id="wr-l"></div><div id="wr-r"></div></div>
+      <div class="btnrow"><button class="btn small" id="wr-cancel">إلغاء</button></div>
+    </div>
+  </div>
+
   <div id="confirm" class="screen panelwrap hidden">
     <div class="panel">
       <p class="story" id="confirm-text"></p>
@@ -220,9 +246,11 @@
 <script src="js/data.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/levels2.js"></script>
+<script src="js/levels3.js"></script>
 <script src="js/game.js"></script>
 <script src="js/chars.js"></script>
 <script src="js/render.js"></script>
+<script src="js/drive.js"></script>
 <script src="js/story.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>

@@ -17,7 +17,7 @@
     document.addEventListener('pointerdown', unlock);
     document.addEventListener('keydown', unlock);
 
-    LH.ui.toMenu();
+    LH.ui.boot();
     var last = performance.now();
     function frame(ts) {
       requestAnimationFrame(frame);
@@ -27,6 +27,7 @@
         case 'story': LH.story.frame(dt); break;
         case 'play':
           LH.input.update();
+          if (LH.drive.active) { if (!LH.paused) LH.drive.update(dt); LH.drive.render(); break; }
           if (!LH.paused) LH.game.update(dt);
           LH.render.world(LH.paused ? 0 : dt);
           break;

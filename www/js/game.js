@@ -22,7 +22,7 @@
     return {
       v: 2, level: 'hospital', hp: 100, st: 100, px: 300, ckx: 300, battery: 100, flashMode: 'auto',
       weapons: ['knife'], wep: 'knife', loaded: { pistol: 0, shotgun: 0 },
-      inv: { bandage: 0, medkit: 0, battery: 0, bottle: 0, molotov: 0, pistolAmmo: 0, shells: 0, rag: 0, alcohol: 0, scrap: 0, keycard: 0, fuel: 0, gatekey: 0, cutter: 0, valve: 0 },
+      inv: { bandage: 0, medkit: 0, battery: 0, bottle: 0, molotov: 0, pistolAmmo: 0, shells: 0, rag: 0, alcohol: 0, scrap: 0, keycard: 0, fuel: 0, gatekey: 0, cutter: 0, valve: 0, labkey: 0, syringe: 0, classkey: 0, basekey: 0 },
       lv: {}, notes: {}, mem: {}, flags: {}, time: 0, day: 47,
       stats: { kills: 0, melee: 0, shots: 0, hurt: 0, stealth: 0 }
     };
@@ -79,12 +79,13 @@
     if (isNew) { P.x = L.spawn; S.ckx = L.spawn; P.wake = 3.2; LH.ui.say('...', 800); game.save(); }
     LH.audio.setAmbience(L.ambience);
     LH.ui.updateHud(true);
+    if (S.flags.drive && L.id === 'mainst') game.startDrive();
   };
 
   function newPlayer(x) {
     return {
       x: x, y: G, vx: 0, vy: 0, face: 1, faceVis: 1, crouch: false, crouchTog: false, ground: true, anim: 0, phase: 0, stepAcc: 0,
-      lean: 0, landT: 0, cd: 0, swing: 0, swingHit: true, reload: 0, inv: 0, kb: 0, flash: 0, hurtFlash: 0, busy: 0, busyObj: null,
+      lean: 0, turnT: 0, landT: 0, cd: 0, swing: 0, swingHit: true, reload: 0, inv: 0, kb: 0, flash: 0, hurtFlash: 0, busy: 0, busyObj: null,
       healCd: 0, moving: false, running: false, exhausted: false, heartT: 0, recoil: 0, lastRoom: -1, wake: 0,
       burn: 0, idleT: 0, throwAnim: 0, hitAnim: 0
     };
@@ -103,9 +104,16 @@
     LH.paused = false; LH.input.clear();
   }
 
+  var LV_HARD = { hospital: 1, streets: 1.12, gas: 1.22, tunnels: 1.32, highway: 1.35, school: 1.45 };
   function spawnEnemies() {
-    game.enemies = L.enemies.map(function (d) {
+    var hard = LV_HARD[L.id] || 1;
+    game.enemies = L.enemies.map(function (d, idx) {
       var def = ED[d.type];
+      if (def.boss && (d.hpMul || d.name)) def = Object.assign({}, def, { hp: Math.round(def.hp * (d.hpMul || 1)), name: d.name || def.name, dmg: Math.round(def.dmg * (d.dmgMul || 1)) });
+      if (!def.boss) {
+        var elite = d.elite || (d.type !== 'screamer' && d.type !== 'crawler' && (L.id !== 'hospital' || idx % 5 === 4) && idx % 3 === 2);
+        def = Object.assign({}, def, { hp: Math.round(def.hp * hard * (elite ? 1.7 : 1)), dmg: Math.round(def.dmg * (elite ? 1.3 : 1) * (0.9 + hard * 0.1)), speed: def.speed * (elite ? 1.18 : 1), elite: elite });
+      }
       var e = {
         id: d.id, type: d.type, def: def, x: d.x, home: d.x, y: G, hp: def.hp, maxhp: def.hp, state: 'idle',
         face: Math.random() < 0.5 ? 1 : -1, tx: d.x, alertT: 0, lost: 0, atkCd: 0, windup: 0, hit: 0, stun: 0,
@@ -165,6 +173,7 @@
   function toast(t) { LH.ui.toast(t); }
   /* الغطاء: لاعب منحنٍ خلف سيارة لا يراه العدو من الجهة الأخرى */
   function covered(e) {
+    if (P.hidden) return true;
     if (!P.crouch || !P.ground) return false;
     for (var i = 0; i < game.cars.length; i++) {
       var c = game.cars[i];
@@ -267,6 +276,7 @@
     if (e.id === 'boss') {
       LH.ui.boss(false, 0, '');
       if (L.bossDrop) { S.inv[L.bossDrop] = 1; toast('+ ' + LH.ITEMS[L.bossDrop].name); }
+      game.doors.forEach(function (d) { if (d.need === 'boss') { d.state = 'open'; LH.audio.door(); } });
       unlockAch('boss'); LH.cam.shake = 16; hitstop(0.14); slowmo(1.1, 0.22);
       LH.ui.say(L.bossSay || 'سقط الوحش... والصمت يعود.', 4000);
       LH.audio.pickup();
@@ -395,7 +405,7 @@
       emitNoise(b.x, 400);
     } else emitNoise(b.x, 540);
     game.enemies.forEach(function (e) {
-      if (!e.dead && Math.abs(e.x - b.x) < 40) { e.hp -= 8; e.stun = e.def.heavy || e.def.boss ? 0 : 0.8; e.hit = 0.15; if (e.hp <= 0) killEnemy(e, { dir: 1 }); }
+      if (!e.dead && Math.abs(e.x - b.x) < 62) { e.hp -= 30; e.stun = e.def.heavy || e.def.boss ? 0 : 1.1; e.hit = 0.2; if (e.hp <= 0) killEnemy(e, { dir: 1 }); }
     });
   }
 
@@ -453,7 +463,7 @@
   function moveEnemy(e, dir, speed, dt) {
     var nx = e.x + dir * speed * dt;
     var r = clampDoors(e.x, nx, e.def.w / 2);
-    var lo = e.def.boss ? (L.arena ? L.arena[0] : 10) : 10, hi = e.def.boss && L.arena ? L.arena[1] : L.width - 10;
+    var lo = e.def.boss ? (L.arena ? L.arena[0] + 60 : 10) : 10, hi = e.def.boss && L.arena ? L.arena[1] : L.width - 10;
     e.x = LH.clamp(r.x, lo, hi);
     return r.hit || e.x === lo || e.x === hi;
   }
@@ -486,7 +496,7 @@
     if (e.windup > 0) {
       e.windup -= dt;
       if (e.windup <= 0) {
-        if (Math.abs(P.x - e.x) < def.reach + 14 && !elevated && !game.dead) hurtPlayer(def.dmg, dirP);
+        if (Math.abs(P.x - e.x) < def.reach + 14 && !elevated && !game.dead && !P.hidden) hurtPlayer(def.dmg, dirP);
         e.atkCd = def.cd;
       }
       return;
@@ -511,7 +521,7 @@
           e.lost += dt; if (e.lost > 3) { e.state = 'alert'; e.tx = P.x; e.alertT = 3; }
         } else e.lost = 0;
         if (dist > def.reach - 6) { if (moveEnemy(e, dirP, speed, dt)) e.lost += dt * 2; }
-        if (dist < def.reach && !elevated && e.atkCd <= 0 && !game.dead) e.windup = def.wind;
+        if (dist < def.reach && !elevated && e.atkCd <= 0 && !game.dead && !P.hidden) e.windup = def.wind;
         break;
     }
   }
@@ -622,7 +632,7 @@
         break;
       case 'leap':
         e.x += e.vx * dt; e.ly += e.lvy * dt; e.lvy += 1500 * dt;
-        e.x = LH.clamp(e.x, L.arena ? L.arena[0] : 10, L.arena ? L.arena[1] : L.width);
+        e.x = LH.clamp(e.x, L.arena ? L.arena[0] + 60 : 10, L.arena ? L.arena[1] : L.width);
         if (e.ly >= 0) {
           e.ly = 0; e.bs = 'rec'; e.t = 1.0; e.cds.slam = 3.5 * cdm; LH.cam.shake = 14; dust(e.x, G, 12, 3); LH.audio.land();
           if (Math.abs(P.x - e.x) < 80 && P.y > G - 40 && !game.dead) hurtPlayer(def.dmg, dirP);
@@ -653,7 +663,7 @@
       if (Math.abs(P.x - e.x) < 60 && P.y > G - 30) hurtPlayer(def.dmg - 4, dirP);
       e.bs = 'rec'; e.t = 1.0; e.cds.slam = 5 * cdm; e.atkCd = 0.6;
     } else if (atk === 'leap') {
-      var T = 0.75; e.bs = 'leap'; e.ly = 0; e.lvy = -1500 * T / 2; e.vx = (LH.clamp(e.tgx, L.arena ? L.arena[0] : 0, L.arena ? L.arena[1] : L.width) - e.x) / T;
+      var T = 0.75; e.bs = 'leap'; e.ly = 0; e.lvy = -1500 * T / 2; e.vx = (LH.clamp(e.tgx, L.arena ? L.arena[0] + 60 : 0, L.arena ? L.arena[1] : L.width) - e.x) / T;
       LH.audio.roar();
     }
   }
@@ -662,6 +672,7 @@
   function objY(o) { return o.y || G; }
   function scanTarget() {
     var best = null, bd = 1e9;
+    if (P.hidden) return { kind: 'obj', o: P.hideObj };
     game.doors.forEach(function (d) {
       if (d.need === 'explosion' && d.state !== 'open') { var dd0 = Math.abs(P.x - d.x); if (dd0 < 62 && dd0 < bd) { bd = dd0; best = { kind: 'door', d: d }; } return; }
       var dd = Math.abs(P.x - d.x);
@@ -669,7 +680,7 @@
     });
     L.objects.forEach(function (o) {
       var t = o.type;
-      if (t === 'pickup' || t === 'explosive' || t === 'hazard') return;
+      if (t === 'pickup' || t === 'explosive' || t === 'hazard' || t === 'gascloud') return;
       if (t === 'crate' && S.searched[o.id]) return;
       if ((t === 'note' || t === 'cabinet' || t === 'memory') && S.taken[o.id]) return;
       if (t === 'npc' && S.flags.laylaDone && !S.flags.helped) return;
@@ -686,7 +697,8 @@
       var d = t.d;
       if (d.state === 'open') return 'إغلاق';
       if (d.state === 'closed') return 'فتح';
-      var n = { keycard: 'استخدام البطاقة', cutter: 'قطع السلسلة', valve: 'تركيب المقبض' }[d.need];
+      if (d.need === 'puzzle') return 'إصلاح لوحة الأسلاك';
+      var n = { keycard: 'استخدام البطاقة', cutter: 'قطع السلسلة', valve: 'تركيب المقبض', classkey: 'فتح بالمفتاح', basekey: 'فتح بالمفتاح' }[d.need];
       if (n && S.inv[d.need]) return n;
       return d.need === 'power' ? 'بلا كهرباء' : (d.need === 'explosion' ? 'طريق مسدود' : 'مقفل');
     }
@@ -699,6 +711,9 @@
       case 'trader': return 'تجارة';
       case 'cabinet': return 'فتح الخزانة';
       case 'warp': return o.label || 'ادخل';
+      case 'drivecar': return 'ركوب السيارة';
+      case 'survivor': return 'تحدّث';
+      case 'hide': return P.hidden ? 'الخروج من مكان الاختباء' : 'اختبئ';
       case 'save': return o.kind === 'bed' ? 'نوم وحفظ' : 'حفظ (راديو)';
       case 'car': return (o.loot && !S.searched[o.id]) ? 'تفتيش الصندوق' : (o.alarmT > 0 ? 'الإنذار يعمل' : 'تشغيل الإنذار');
       case 'generator': return S.flags.power ? 'المولد يعمل' : (S.inv.fuel ? 'تشغيل المولد' : 'مولد بلا وقود');
@@ -712,7 +727,9 @@
     if (t.kind === 'door') {
       var d = t.d;
       if (d.state === 'locked') {
-        if (d.need === 'power') { LH.audio.locked(); toast('لا كهرباء — شغّل المولد'); }
+        if (d.need === 'puzzle') { LH.ui.showWires(function () { d.state = 'open'; S.doors[d.id] = 'open'; LH.audio.gate(); LH.cam.shake = 6; emitNoise(d.x, 400); toast('انفتحت البوابة!'); game.save(); }); }
+        else if (d.need === 'boss') { LH.audio.locked(); toast('الباب أُغلق خلفك... لا مفرّ إلا بهزيمة الوحش'); }
+        else if (d.need === 'power') { LH.audio.locked(); toast('لا كهرباء — شغّل المولد'); }
         else if (d.need === 'explosion') { LH.audio.locked(); toast('مسدود بالحطام... يلزمه انفجار'); }
         else if (S.inv[d.need] > 0) {
           S.inv[d.need]--; d.state = 'open'; S.doors[d.id] = 'open';
@@ -740,9 +757,20 @@
         if (['m1', 'm2', 'm3', 'm4'].every(function (k) { return LH.meta.mem[k]; })) unlockAch('memories');
         game.save(); LH.story.memory(o.mem); break;
       case 'save': useSave(o); break;
+      case 'survivor': LH.ui.say(o.say || '...', 4200); break;
+      case 'drivecar': LH.audio.door(); LH.ui.say('أدرتُ المفتاح... المحرّك يعمل!', 1800); setTimeout(game.startDrive, 700); break;
+      case 'hide':
+        if (P.hidden) { P.hidden = false; P.hideObj = null; LH.audio.door(); }
+        else if (game.enemies.some(function (e) { return !e.dead && e.state === 'chase' && Math.abs(e.x - P.x) < 110 && !e.def.boss; })) { LH.audio.locked(); toast('هم قريبون جداً — لا وقت للاختباء!'); }
+        else { P.hidden = true; P.hideObj = o; P.x = o.x; P.vx = 0; P.crouch = false; LH.audio.door(); LH.ui.say('اختبأتَ... انتظر حتى يبتعدوا.', 2200); }
+        break;
       case 'warp':
-        LH.audio.door(); emitNoise(o.x, 120); P.x = o.to; P.vx = 0; LH.cam.x = Math.max(0, Math.min(L.width - LH.W, o.to - LH.W * 0.4));
-        game.save(); toast(o.msg || ''); break;
+        if (P.warping) break; P.warping = true; LH.audio.door(); emitNoise(o.x, 120);
+        LH.ui.fade(function () {
+          P.x = o.to; P.vx = 0; LH.cam.x = Math.max(0, Math.min(L.width - LH.W, o.to - LH.W * 0.4));
+          game.enemies.forEach(function (e) { if (!e.dead && e.state === 'chase' && Math.abs(e.x - P.x) > 500) { e.state = 'idle'; e.lost = 0; } });
+          game.save(); P.warping = false; if (o.msg) LH.ui.say(o.msg, 3200);
+        }); break;
       case 'npc':
         if (S.flags.laylaDone) LH.ui.say('ليلى: "اذهب إلى الصيدلية، وانتبه من الزواحف... وأطلق وأنت منحنٍ."', 4500);
         else LH.ui.showDialog();
@@ -797,6 +825,14 @@
   };
 
   /* ---------- نهاية المرحلة ---------- */
+  /* ---------- القيادة ---------- */
+  game.startDrive = function () {
+    S.flags.drive = true; game.save(); LH.ui.driveMode(true);
+    LH.drive.begin({
+      onWin: function () { S.flags.drive = false; LH.ui.driveMode(false); game.finishLevel(); },
+      onFail: function () { LH.ui.driveMode(false); LH.ui.gameOver(); }
+    });
+  };
   game.finishLevel = function () {
     if (game.leaving || game.won) return;
     game.leaving = true; LH.paused = true; LH.input.clear();
@@ -851,7 +887,7 @@
     if (P.wake > 0) {
       P.wake -= dt; I.clear();
       if (P.wake <= 0) LH.ui.say('...أين أنا؟', 2500);
-      updateCamera(dt); updateParts(dt); return;
+    updateCamera(dt); updateParts(dt); return;
     }
 
     if (!game.dead) updatePlayer(dt, I);
@@ -868,6 +904,7 @@
     updateWorldObjects(dt);
     updateProjectiles(dt);
     updateParts(dt);
+    updateArenaLock();
     updateCamera(dt);
     if (!game.dead) updateWorldEvents(dt);
     LH.ui.updateHud();
@@ -881,7 +918,10 @@
     P.idleT += dt;
     var def = WP[curWeapon()];
 
-    if (P.busy > 0) {
+    if (P.hidden) {
+      P.vx = 0; P.moving = false; P.running = false; I.take('jump'); I.take('attack'); I.take('crouchT'); I.take('switch');
+      if (I.take('interact')) doInteract(game.target);
+    } else if (P.busy > 0) {
       P.busy -= dt;
       if (P.busy <= 0 && P.busyObj) { finishSearch(P.busyObj); P.busyObj = null; }
       P.crouch = true; P.moving = false; P.running = false;
@@ -904,7 +944,7 @@
       var accel = (dir && (P.vx === 0 || Math.sign(P.vx) === dir)) ? 820 : 1500;
       var dv = want - P.vx, mx = accel * air * dt;
       P.vx += LH.clamp(dv, -mx, mx);
-      if (dir) P.face = dir;
+      if (dir && dir !== P.face && P.turnT <= 0 && Math.abs(I.axis) > 0.22) { P.face = dir; P.turnT = 0.36; if (P.ground) P.vx *= 0.35; }
       P.moving = Math.abs(P.vx) > 12;
       var nx = P.x + P.vx * dt + P.kb * dt;
       P.kb *= Math.max(0, 1 - dt * 8); if (Math.abs(P.kb) < 5) P.kb = 0;
@@ -937,7 +977,8 @@
     } else P.stepAcc = 0;
     var leanT = LH.clamp(P.vx / 255, -1, 1) * P.face;
     P.lean += (leanT - P.lean) * Math.min(1, dt * 9);
-    P.faceVis += (P.face - P.faceVis) * Math.min(1, dt * 16);
+    P.turnT = Math.max(0, P.turnT - dt);
+    var fvStep = dt * 5.6; P.faceVis += LH.clamp(P.face - P.faceVis, -fvStep, fvStep);
 
     var still = !P.moving && !P.busy;
     if (!P.running && P.swing <= 0) S.st = Math.min(100, S.st + (still ? (P.crouch ? 34 : 24) : 15) * dt);
@@ -1013,6 +1054,11 @@
       if (S.inv[k] <= 0) return false;
       S.inv[k]--; S.hp = Math.min(100, S.hp + (k === 'bandage' ? 25 : 60)); P.burn = 0; LH.audio.heal(); game.save(); return true;
     }
+    if (k === 'syringe') {
+      if (S.inv.syringe <= 0) return false;
+      S.inv.syringe--; S.hp = 100; S.st = 100; S.battery = 100; P.burn = 0; P.exhausted = false; P.healCd = 1.2;
+      LH.audio.heal(); LH.cam.shake = 4; toast('💉 استعدت كل طاقتك!'); game.save(); return true;
+    }
     if (k === 'battery') {
       if (S.inv.battery <= 0 || S.battery > 60) { toast(S.inv.battery <= 0 ? 'لا توجد بطارية' : 'الكشاف ما زال مشحوناً'); return false; }
       S.inv.battery--; S.battery = 100; LH.audio.pickup(); return true;
@@ -1074,6 +1120,10 @@
     }
     for (var k = game.rings.length - 1; k >= 0; k--) { game.rings[k].t += dt; if (game.rings[k].t > 1.1) game.rings.splice(k, 1); }
     L.objects.forEach(function (o) {
+      if (o.type === 'gascloud' && !game.dead && Math.abs(P.x - o.x) < o.w / 2 && !P.hidden) {
+        o.cough = (o.cough || 0) - dt;
+        if (o.cough <= 0) { o.cough = 0.9; hurtPlayer(4, 0); emitNoise(P.x, 300); LH.audio.groan('walker'); if (!S.said.gasmsg) { S.said.gasmsg = true; LH.ui.say('الغاز سام! اعبر بسرعة... والسعال يجذب الزومبي.', 3200); } }
+      }
       if (o.type !== 'hazard' || game.dead) return;
       var per = o.period || 3.6, ph = ((S.time + (o.x % 7)) % per);
       o.on = ph < 1.3; o.warn = ph > per - 0.7;
@@ -1113,10 +1163,21 @@
     }
   }
 
+  function updateArenaLock() {
+    if (!L.arena || game.dead) return;
+    var boss = null; game.enemies.forEach(function (e) { if (e.id === 'boss') boss = e; });
+    if (!boss || boss.dead) return;
+    var lx = L.arena[0] + 40, lock = null;
+    game.doors.forEach(function (d) { if (d.id === 'arenaLock') lock = d; });
+    if (!lock && P.x > L.arena[0] + 130) {
+      game.doors.push({ id: 'arenaLock', x: lx, need: 'boss', kind: 'shutter', state: 'locked' });
+      LH.audio.door(); LH.cam.shake = 8; toast('أُغلقت الأبواب خلفك!'); LH.ui.say('الأبواب أُغلقت... لا مفرّ الآن.', 2600);
+    }
+  }
   function updateCamera(dt) {
     var c = LH.cam, W = LH.W;
-    var target = LH.clamp(P.x - W * 0.42 + P.face * 70, 0, Math.max(0, L.width - W));
-    c.x += (target - c.x) * Math.min(1, dt * 4.5);
+    var target = LH.clamp(P.x - W * 0.42 + P.faceVis * 60, 0, Math.max(0, L.width - W));
+    c.x += (target - c.x) * Math.min(1, dt * 2.8);
     c.shake = Math.max(0, c.shake - dt * 30);
   }
 

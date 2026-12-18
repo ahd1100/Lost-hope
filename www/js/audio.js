@@ -17,7 +17,7 @@
     if (!AC) return;
     var c = A.ctx = new AC();
     A.master = c.createGain(); A.master.gain.value = A.vol;
-    var comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.2;
+    var comp = c.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.2;
     A.master.connect(comp); comp.connect(c.destination);
     A.bus = A.master;
     var len = c.sampleRate * 2, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
@@ -104,15 +104,15 @@
     var lp2 = c.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 400;
     o2.connect(lp2); o3.connect(lp2); lp2.connect(tensGain); o2.start(); o3.start();
     /* طبقات الريح والمطر */
-    ambL = { wind: loopNoise('bandpass', 380, 0.9, 0), rain: loopNoise('highpass', 3200, 0.5, 0), room: loopNoise('lowpass', 160, 0.5, 0) };
+    ambL = { wind: loopNoise('bandpass', 380, 0.9, 0), rain: loopNoise('bandpass', 1600, 0.35, 0), room: loopNoise('lowpass', 160, 0.5, 0) };
     var wl = c.createOscillator(), wg = c.createGain(); wl.frequency.value = 0.11; wg.gain.value = 160; wl.connect(wg); wg.connect(ambL.wind.f.frequency); wl.start();
     if (A.amb) A.setAmbience(A.amb);
     scheduleEvent();
   }
   var PRESET = {
     indoor: { wind: 0.0, rain: 0.0, room: 0.05, hum: 0.07, ev: ['moan', 'creak', 'drip', 'thud', 'flicker'] },
-    streets: { wind: 0.05, rain: 0.0, room: 0.0, hum: 0.04, ev: ['moan', 'crow', 'metal', 'distantshot', 'dog', 'gust'] },
-    gas: { wind: 0.06, rain: 0.0, room: 0.0, hum: 0.05, ev: ['moan', 'crow', 'metal', 'creak', 'gust'] },
+    streets: { wind: 0.03, rain: 0.0, room: 0.0, hum: 0.03, ev: ['moan', 'crow', 'metal', 'distantshot', 'dog', 'gust'] },
+    gas: { wind: 0.035, rain: 0.0, room: 0.0, hum: 0.04, ev: ['moan', 'crow', 'metal', 'creak', 'gust'] },
     tunnels: { wind: 0.02, rain: 0.0, room: 0.07, hum: 0.09, ev: ['drip', 'drip', 'moan', 'skitter', 'metal', 'rumble'] }
   };
   A.setAmbience = function (name) {
@@ -130,7 +130,7 @@
     if (!A.ctx || !ambL) return;
     var out = theme === 'outdoor' || theme === 'street' || theme === 'gas', t = A.ctx.currentTime;
     var rainy = out && LH.level && LH.level.weather === 'rain';
-    ambL.rain.g.gain.setTargetAtTime(rainy ? 0.045 : 0, t, 0.8);
+    ambL.rain.g.gain.setTargetAtTime(rainy ? 0.011 : 0, t, 0.8);
     if (revSend) revSend.gain.setTargetAtTime(theme === 'tunnel' ? 0.3 : (out ? 0.07 : 0.14), t, 0.5);
   };
   function scheduleEvent() {
@@ -192,8 +192,37 @@
   A.stab = function () { noise(0.1, 0.22, 'highpass', 2400, 900); noise(0.14, 0.2, 'lowpass', 600, 120); tone(260, 0.08, 'sawtooth', 0.05, 120); };
   A.hit = function () { noise(0.13, 0.3, 'lowpass', 800, 150); tone(120, 0.13, 'square', 0.13, 50); tone(70, 0.2, 'sine', 0.14, 35); };
   A.hurt = function () { voice(210, 0.3, 0.11, 120, { f1: 600, f2: 1100, noise: 0.3 }); noise(0.15, 0.14, 'lowpass', 600, 200); };
-  A.shot = function () { noise(0.35, 0.6, 'lowpass', 3800, 180, 0, true); noise(0.06, 0.4, 'highpass', 2500, 1500); tone(180, 0.2, 'square', 0.25, 40); };
-  A.shotgun = function () { noise(0.7, 0.85, 'lowpass', 2800, 100, 0, true); noise(0.08, 0.5, 'highpass', 1800, 900); tone(90, 0.4, 'square', 0.35, 28); };
+  A.shot = function () {
+    noise(0.05, 0.3, 'highpass', 3200, 1400);                 /* طقّة الإبرة */
+    noise(0.16, 0.26, 'bandpass', 1100, 320, 0, false, 0.8);  /* جسم الطلقة */
+    tone(150, 0.16, 'sine', 0.3, 42);                         /* دفعة منخفضة */
+    noise(0.6, 0.1, 'lowpass', 1400, 180, 0.02, true);        /* صدى الغرفة */
+    tone(2300, 0.04, 'triangle', 0.025, 1500, 0.01);          /* رنين معدني */
+  };
+  A.shotgun = function () {
+    noise(0.06, 0.34, 'highpass', 2600, 1000);
+    noise(0.3, 0.42, 'lowpass', 2400, 140, 0, false, 0.7);
+    tone(85, 0.34, 'sine', 0.45, 26);
+    noise(0.95, 0.16, 'lowpass', 1100, 120, 0.03, true);
+    noise(0.04, 0.12, 'bandpass', 1800, 900, 0.5, false, 3);  /* ضخّ الماسورة */
+    tone(420, 0.05, 'square', 0.05, 220, 0.52);
+  };
+  /* محرّك السيارة (يُحدَّث كل إطار) */
+  var eng = null;
+  A.engine = function (on, sp) {
+    if (!A.ctx) return;
+    var c = A.ctx;
+    if (!on) { if (eng) { try { eng.g.gain.setTargetAtTime(0, c.currentTime, 0.2); eng.o1.stop(c.currentTime + 1); eng.o2.stop(c.currentTime + 1); } catch (e) {} eng = null; } return; }
+    if (!eng) {
+      var g = c.createGain(); g.gain.value = 0; var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;
+      var o1 = c.createOscillator(), o2 = c.createOscillator(); o1.type = 'sawtooth'; o2.type = 'square'; o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(A.bus); o1.start(); o2.start();
+      eng = { g: g, o1: o1, o2: o2, lp: lp };
+    }
+    var f = 38 + sp * 0.11;
+    eng.o1.frequency.setTargetAtTime(f, c.currentTime, 0.08); eng.o2.frequency.setTargetAtTime(f * 0.5, c.currentTime, 0.08);
+    eng.lp.frequency.setTargetAtTime(380 + sp * 1.4, c.currentTime, 0.1); eng.g.gain.setTargetAtTime(0.07 + sp * 0.00012, c.currentTime, 0.15);
+  };
+  A.crash = function () { noise(0.4, 0.5, 'lowpass', 1800, 150); tone(90, 0.3, 'square', 0.3, 40); noise(0.2, 0.25, 'highpass', 3000, 1200, 0.05); };
   A.empty = function () { tone(1400, 0.03, 'square', 0.08); tone(900, 0.03, 'square', 0.05, 0, 0.05); };
   A.reload = function () { tone(500, 0.04, 'square', 0.1); noise(0.05, 0.1, 'highpass', 3000, 1500, 0.3); tone(350, 0.05, 'square', 0.1, 0, 0.35); tone(700, 0.04, 'square', 0.1, 0, 0.7); noise(0.06, 0.12, 'highpass', 3500, 1500, 0.72); };
   A.pickup = function () { tone(660, 0.08, 'triangle', 0.14); tone(990, 0.12, 'triangle', 0.14, 0, 0.07); };

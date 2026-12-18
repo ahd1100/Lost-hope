@@ -22,6 +22,8 @@
         d.platforms.push({ x: o.x - o.w / 2, w: o.w, y: G - o.h, kind: 'car', car: o });
       }
     });
+    /* نقاط الحفظ التلقائي أقل: كل ثانية نقطة فقط (الحفظ اليدوي بالأسرّة والراديو يبقى) */
+    d.checkpoints = (d.checkpoints || []).filter(function (x, i) { return i % 2 === 1; });
     LH.levels[d.id] = d;
     return d;
   };

@@ -18,6 +18,8 @@
     streets:  { sky: ['#070a12', '#1d1820', '#4a2a22'], glow: '255,140,50', frame: 'fence', rain: true, horde: 7, sfx: ['crow', 'moan', 'metal', 'gust'], fog: 0.6, lamp: true },
     gas:      { sky: ['#0a0b12', '#2a1a1a', '#6a2e18'], glow: '255,120,40', frame: 'fence', rain: false, horde: 3, sfx: ['gust', 'moan', 'distantshot', 'metal'], fog: 0.4, fire: true },
     tunnels:  { sky: ['#020305', '#080b10', '#101820'], glow: '120,200,255', frame: 'door', rain: false, horde: 0, sfx: ['drip', 'rumble', 'skitter', 'moan'], fog: 0.7 },
+    mainst:   { sky: ['#070a12', '#1a1a22', '#3a2a2a'], glow: '255,150,60', frame: 'gate', rain: true, horde: 2, sfx: ['gust', 'moan', 'crow', 'moan'], fog: 0.5, lamp: true },
+    school:   { sky: ['#04060c', '#0c1018', '#161a22'], glow: '120,180,255', frame: 'door', rain: false, horde: 0, sfx: ['breath', 'drip', 'gust', 'moan'], fog: 0.6 },
     radio:    { sky: ['#030403', '#0a100c', '#101a14'], glow: '90,255,150', frame: 'none', rain: false, horde: 0, sfx: [], fog: 0.3, radio: true },
     city:     { sky: ['#06080f', '#1b1620', '#4a2a22'], glow: '255,120,40', frame: 'none', rain: true, horde: 4, sfx: ['moan', 'gust', 'crow'], fog: 0.5 }
   };
@@ -117,9 +119,8 @@
   S.play = function (tr, cb) {
     var key = 'hospital';
     Object.keys(LH.STORY.transitions).forEach(function (k) { if (LH.STORY.transitions[k] === tr) key = k; });
-    var pages = tr.lines.map(function (t, i) { return { text: t, kind: i === tr.lines.length - 1 && !tr.next ? 'end' : 'adam', scene: key, sfx: i === 0 ? (SCENES[key].sfx[0]) : (i % 2 ? SCENES[key].sfx[i % 4] : null) }; });
-    if (tr.next) pages[pages.length - 1].fn = function () { st.openT = 0.0001; };
-    S.run(pages, { titleText: tr.title, mode: 'gate', gateOpen: !!tr.next, holdPause: true }, cb);
+    var pages = [{ text: tr.short || tr.lines[0], kind: 'adam', scene: key, sfx: SCENES[key].sfx[0] }];
+    S.run(pages, { titleText: tr.title, mode: 'walk', holdPause: true, noSkip: false }, cb);
   };
   /* ذكرى */
   S.memory = function (id) {
@@ -142,9 +143,15 @@
       }
     } else if (p && st.full && !st.finishing) {
       st.wait += dt;
-      var hold = Math.max(2.4, p.text.length * 0.07);
+      var hold = st.opts.mode === 'walk' ? 99 : Math.max(2.4, p.text.length * 0.07);
       if (st.opts.mode === 'mem') hold += 0.8;
       if (st.wait > hold) { nextPage(); }
+    }
+    if (st && st.opts.mode === 'walk' && !st.finishing) {
+      var wp = LH.clamp((st.all - 1.0) / 3.8, 0, 1);
+      if (wp > 0 && wp < 1 && (st.stepT = (st.stepT || 0) - dt) <= 0) { st.stepT = 0.46; LH.audio.step(false); }
+      if (wp > 0.86 && !st.gateSound) { st.gateSound = true; LH.audio.gate(); }
+      if (st.all > 5.6) endSequence();
     }
     if (st && st.openT > 0) {
       st.openT += dt;
@@ -224,6 +231,7 @@
     }
     /* البرق */
     if (d.rain && Math.sin(t * 0.37) * Math.sin(t * 1.9) > 0.93) { c.fillStyle = 'rgba(190,205,255,0.12)'; c.fillRect(0, 0, W, H); }
+    if (st.opts.mode === 'walk') { drawWalk(t, d); vignette(0.7); return; }
     var open = st.openT > 0 && st.opts.gateOpen ? Math.min(1, st.openT / 3.2) : 0;
     /* الإطار الأمامي (بوابة/سياج/باب) */
     if (d.frame === 'gate') drawGate(t, open);
@@ -232,6 +240,24 @@
     /* آدم من الخلف */
     if (d.frame !== 'none') drawAdamBack(t, d, open);
     vignette(0.78);
+  }
+
+  /* آدم يمشي جانبياً (2D) ويدخل من البوابة */
+  function drawWalk(t, d) {
+    var gy = H * 0.84, gx = W * 0.74, wp = LH.clamp((t - 1.0) / 3.8, 0, 1), e = wp * wp * (3 - 2 * wp) * 0.4 + wp * 0.6;
+    /* إطار البوابة/الباب من الجانب */
+    c.fillStyle = '#050608'; c.fillRect(gx - 22, H * 0.18, 20, gy - H * 0.18); c.fillRect(gx + 150, H * 0.18, 20, gy - H * 0.18); c.fillRect(gx - 22, H * 0.18, 192, 16);
+    var lit = d.glow || '120,200,255';
+    var bg = c.createLinearGradient(0, H * 0.2, 0, gy); bg.addColorStop(0, 'rgba(' + lit + ',0.04)'); bg.addColorStop(1, 'rgba(' + lit + ',0.22)'); c.fillStyle = bg; c.fillRect(gx - 2, H * 0.18 + 16, 152, gy - H * 0.18 - 16);
+    c.fillStyle = 'rgba(5,6,8,0.9)'; for (var b = 0; b < 6 && d.frame !== 'door'; b++) c.fillRect(gx + 8 + b * 26, H * 0.18 + 16, 5, gy - H * 0.18 - 16);
+    var x = W * 0.1 + (gx + 70 - W * 0.1) * e, alpha = wp > 0.82 ? Math.max(0, 1 - (wp - 0.82) / 0.18) : 1;
+    var open = wp > 0.55;
+    c.save(); c.globalAlpha = alpha;
+    LH.chars.rig(c, x, gy, { style: 'adam', pal: LH.chars.PAL_ADAM, face: 1, t: t, phase: t * 5.2, speed: wp > 0 && wp < 1 ? 0.55 : 0, arms: 'idle', kneePads: true, scale: 2.1 });
+    c.restore();
+    if (open) { c.fillStyle = 'rgba(0,0,0,0.0)'; }
+    /* ضوء أمامي على الأرض */
+    glow(gx + 70, gy, 200, lit, 0.12);
   }
 
   function drawGate(t, open) {
