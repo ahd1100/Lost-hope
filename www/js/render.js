@@ -16,6 +16,13 @@
 
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
 
+  R.qs = 1; R.lowfx = false;
+  /* جودة الرسم: high / mid / low — تقلّل دقة اللوحة وتطفئ المؤثرات الثقيلة */
+  R.setQuality = function (q) {
+    R.qs = q === 'low' ? 0.6 : (q === 'mid' ? 0.78 : 1); R.lowfx = q === 'low'; R.quality = q;
+    document.body.classList.toggle('lowfx', R.lowfx);
+    if (cv) R.resize();
+  };
   R.init = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
     dark = document.createElement('canvas'); dctx = dark.getContext('2d');
@@ -30,7 +37,7 @@
     if (!cv) return;
     var vw = window.innerWidth, vh = window.innerHeight;
     W = Math.round(LH.clamp(540 * vw / vh, 800, 1280)); H = 540; LH.W = W;
-    cv.width = W; cv.height = H;
+    cv.width = Math.round(W * R.qs); cv.height = Math.round(H * R.qs);
     var sc = Math.min(vw / W, vh / H);
     cv.style.width = Math.floor(W * sc) + 'px'; cv.style.height = Math.floor(H * sc) + 'px';
     dark.width = Math.ceil(W / 2); dark.height = Math.ceil(H / 2);
@@ -47,6 +54,7 @@
     for (var i = 0; i < d.data.length; i += 4) { var v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 9; }
     x.putImageData(d, 0, 0);
     grainPat = ctx.createPattern(c, 'repeat');
+    try { var gd = document.getElementById('grain'); if (gd) gd.style.backgroundImage = 'url(' + c.toDataURL('image/png') + ')'; } catch (e) {}
   }
 
   /* نسيج الجدران: بقع رطوبة وتشققات وحبيبات */
@@ -689,7 +697,7 @@
       case 'warp': drawWarp(o, sx); break;
       case 'hide': drawHide(o, sx); break;
       case 'survivor': eyesFrom(LH.chars.npc(ctx, sx, o.kind || 'trader', t), '#d8e0c8'); break;
-      case 'gascloud': drawGas(o, sx); break;
+      case 'gascloud': drawGasCloud(o, sx); break;
       case 'explosive': drawExplosive(o, sx); break;
       case 'hazard': drawVent(o, sx); break;
     }
@@ -741,7 +749,7 @@
     else glowDot(sx, G - (o.kind === 'box' ? 80 : 150), 'rgba(120,200,255,');
   }
   /* سحابة غاز سامّ */
-  function drawGas(o, sx) {
+  function drawGasCloud(o, sx) {
     if (sx < -o.w || sx > W + o.w) return;
     for (var i = 0; i < 7; i++) {
       var gx = sx - o.w / 2 + ((i * 0.17 + t * 0.03 * (1 + i % 3)) % 1) * o.w, gy = G - 30 - (i % 4) * 22 - Math.sin(t * 0.8 + i) * 8, gr = 70 + (i % 3) * 25;
@@ -1005,7 +1013,7 @@
     if (!vis.length) return;
     ctx.save(); ctx.beginPath(); vis.forEach(function (v) { ctx.rect(v[0], 0, v[1] - v[0], H); }); ctx.clip();
     ctx.strokeStyle = 'rgba(170,190,220,0.28)'; ctx.lineWidth = 1; ctx.beginPath();
-    for (var k = 0; k < rain.length; k++) {
+    for (var k = 0, kn = R.lowfx ? rain.length >> 1 : rain.length; k < kn; k++) {
       var d = rain[k]; d.y += d.s * dt; d.x -= 120 * dt;
       if (d.y > H) { d.y = -20; d.x = Math.random() * (W + 200); }
       if (d.x < 0) d.x += W + 200;
@@ -1016,7 +1024,7 @@
   function drawMotes(cx, dt, indoor) {
     if (!indoor) return;
     ctx.fillStyle = 'rgba(220,230,210,0.22)';
-    for (var i = 0; i < motes.length; i++) {
+    for (var i = 0, mn = R.lowfx ? 0 : motes.length; i < mn; i++) {
       var m = motes[i]; m.x += m.vx * dt; m.y += m.vy * dt * 0.5; m.p += dt;
       if (m.y > H - 70) m.y = 40; if (m.x < 0) m.x = W; if (m.x > W) m.x = 0;
       ctx.globalAlpha = 0.25 + 0.2 * Math.sin(m.p * 1.5);
@@ -1026,9 +1034,6 @@
   }
 
   function post(game, S, P, dt) {
-    ctx.drawImage(vig, 0, 0);
-    ctx.save(); ctx.globalAlpha = 0.6; ctx.translate(Math.random() * 128 | 0, Math.random() * 128 | 0);
-    ctx.fillStyle = grainPat; ctx.fillRect(-128, -128, W + 128, H + 128); ctx.restore();
     if (P.hurtFlash > 0) {
       ctx.fillStyle = 'rgba(150,0,0,' + (P.hurtFlash * 0.7) + ')'; ctx.fillRect(0, 0, W, H);
       var eg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.6); eg.addColorStop(0, 'rgba(160,0,0,0)'); eg.addColorStop(1, 'rgba(160,0,0,' + (P.hurtFlash * 1.2) + ')'); ctx.fillStyle = eg; ctx.fillRect(0, 0, W, H);
@@ -1057,7 +1062,7 @@
     }
     flashSky = Math.max(0, flashSky - dt * 3);
     var cx = Math.round(cam.x), sh = cam.shake;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(R.qs, 0, 0, R.qs, 0, 0);
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     ctx.save();
     if (sh > 0.3) ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
@@ -1152,10 +1157,11 @@
     c.fillStyle = 'rgba(100,10,10,0.55)'; c.beginPath(); c.ellipse(-72, 22, 18, 9, 0.4, 0, 7); c.fill();
     c.restore();
   }
+  var menuAcc = 1;
   R.menu = function (dt) {
-    t += dt;
+    t += dt; menuAcc += dt; if (menuAcc < 0.05) return; menuAcc = 0;
     var cx0 = W * 0.3, sway = Math.sin(t * 0.6) * 4, breathe = 1 + Math.sin(t * 1.1) * 0.012;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(R.qs, 0, 0, R.qs, 0, 0);
     var sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#05080d'); sky.addColorStop(0.55, '#101820'); sky.addColorStop(1, '#0a0c0f');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
     /* قمر أحمر باهت */
@@ -1193,10 +1199,9 @@
     var rg = ctx.createRadialGradient(cx0, H * 0.4, 0, cx0, H * 0.4, W * 0.4); rg.addColorStop(0, 'rgba(140,10,10,' + pulse + ')'); rg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
     if (Math.sin(t * 7.3) * Math.sin(t * 3.1) > 0.97) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, W, H); }
-    ctx.drawImage(vig, 0, 0);
   };
   R.ctx = function () { return ctx; };
   R.size = function () { return { w: W, h: H }; };
   R.cityCanvas = function () { return city; };
-  R.clear = function () { if (!ctx) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); };
+  R.clear = function () { if (!ctx) return; ctx.setTransform(R.qs, 0, 0, R.qs, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); };
 })();

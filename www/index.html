@@ -10,6 +10,7 @@
 <body>
 <div id="app">
   <canvas id="game"></canvas>
+  <div id="vig"></div><div id="grain"></div>
 
   <!-- ===== الواجهة أثناء اللعب ===== -->
   <div id="hud" class="hidden">
@@ -100,6 +101,7 @@
       <label class="row">مستوى الصوت <input type="range" id="s-vol" min="0" max="100"></label>
       <label class="row">شفافية الأزرار <input type="range" id="s-bo" min="30" max="100"></label>
       <label class="row">حجم الأزرار (الكل) <input type="range" id="s-bs" min="70" max="130"></label>
+      <label class="row">جودة الرسم <select id="s-q"><option value="auto">تلقائي</option><option value="high">عالية</option><option value="mid">متوسطة</option><option value="low">منخفضة (أسرع)</option></select></label>
       <label class="row">الاهتزاز <input type="checkbox" id="s-vib"></label>
       <div class="btnrow"><button class="btn small" id="s-edit">✥ تخصيص مكان الأزرار وحجمها</button></div>
       <div class="btnrow">

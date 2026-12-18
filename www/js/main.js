@@ -8,7 +8,7 @@
   LH.paused = false;
 
   function boot() {
-    LH.settings = Object.assign({ vol: 0.8, vib: true, bo: 0.75, bs: 1 }, LH.loadJSON('lh_settings', {}));
+    LH.settings = Object.assign({ vol: 0.8, vib: true, bo: 0.75, bs: 1, quality: 'auto' }, LH.loadJSON('lh_settings', {}));
     LH.render.init(LH.$('game'));
     LH.input.init();
     LH.ui.init();
@@ -18,10 +18,27 @@
     document.addEventListener('keydown', unlock);
 
     LH.ui.boot();
+    /* جودة تلقائية: إن كان الأداء بطيئاً نخفّض دقة الرسم والمؤثرات تدريجياً */
+    var qLevels = ['high', 'mid', 'low'], qi = 0, accT = 0, accN = 0, qHold = 0;
+    function applyQuality() {
+      var q = LH.settings.quality;
+      if (q === 'auto') { qi = Math.max(qi, 1); LH.render.setQuality(qLevels[qi]); } else LH.render.setQuality(q);
+    }
+    LH.applyQuality = applyQuality;
+    applyQuality();
+    function autoQuality(dt) {
+      if (LH.settings.quality !== 'auto' || LH.paused) { accT = 0; accN = 0; return; }
+      qHold -= dt; accT += dt; accN++;
+      if (accN >= 90) {
+        var avg = accT / accN; accT = 0; accN = 0;
+        if (avg > 0.024 && qi < 2 && qHold <= 0) { qi++; LH.render.setQuality(qLevels[qi]); qHold = 4; }
+      }
+    }
     var last = performance.now();
     function frame(ts) {
       requestAnimationFrame(frame);
       var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+      if (LH.scene === 'play') autoQuality(dt);
       switch (LH.scene) {
         case 'menu': LH.render.menu(dt); break;
         case 'story': LH.story.frame(dt); break;

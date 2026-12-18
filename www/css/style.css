@@ -256,7 +256,7 @@ button { font-family: inherit; color: inherit; }
 .menu-title { position: absolute; left: 0; right: 0; bottom: 7%; text-align: center; direction: ltr; pointer-events: none; }
 .menu-title b { display: block; font-family: 'Special Elite', 'Cairo', serif; font-size: clamp(34px, 9vh, 70px); letter-spacing: 6px; color: #d9d2c4; text-shadow: 0 0 18px rgba(160,10,10,.7), 0 3px 0 #3a0808, 0 6px 14px #000; animation: titlepulse 5s ease-in-out infinite; }
 .menu-title i { display: block; font-family: 'Aref Ruqaa', 'Amiri', serif; font-style: normal; font-size: clamp(14px, 3.4vh, 24px); color: #9b2a2a; letter-spacing: 3px; margin-top: 2px; }
-@keyframes titlepulse { 0%,100% { opacity: .92; } 50% { opacity: 1; text-shadow: 0 0 28px rgba(190,14,14,.9), 0 3px 0 #3a0808, 0 6px 14px #000; } }
+@keyframes titlepulse { 0%,100% { opacity: .9; } 50% { opacity: 1; } }
 
 /* ---------- شعار الستديو وتسجيل الدخول ---------- */
 #splash { position: absolute; inset: 0; z-index: 90; background: #060b17; display: flex; align-items: center; justify-content: center; animation: splashin 4s forwards; }
@@ -264,7 +264,7 @@ button { font-family: inherit; color: inherit; }
 @keyframes splashin { 0% { opacity: 0; } 18% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
 #login { position: absolute; inset: 0; z-index: 85; background: #060b17; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; animation: fade2 .8s; }
 @keyframes fade2 { from { opacity: 0; } to { opacity: 1; } }
-.lg-bg { position: absolute; inset: -6%; background: url(../img/studio.jpg) center/cover; filter: blur(9px) brightness(.38); }
+.lg-bg { position: absolute; inset: 0; background: linear-gradient(rgba(6,11,23,.72), rgba(6,11,23,.72)), url(../img/studio.jpg) center/cover; }
 .lg-logo { position: relative; height: 38vh; max-width: 80vw; object-fit: contain; -webkit-mask-image: radial-gradient(ellipse at center, #000 52%, transparent 78%); mask-image: radial-gradient(ellipse at center, #000 52%, transparent 78%); margin-top: -2vh; }
 .lg-box { position: relative; display: flex; flex-direction: column; gap: 8px; width: min(340px, 86vw); direction: rtl; align-items: stretch; margin-top: -2vh; }
 .lgbtn { display: flex; align-items: center; gap: 12px; padding: 9px 16px; border-radius: 10px; border: 1px solid rgba(190,205,255,.28); background: rgba(14,22,42,.78); font-size: 16px; cursor: pointer; color: #e6ebf7; touch-action: manipulation; }
@@ -290,3 +290,11 @@ button { font-family: inherit; color: inherit; }
 .wr-t.bad { animation: wrshake .3s; } @keyframes wrshake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 
 body.drive #hud-tl, body.drive #hud-tr, body.drive #minimap, body.drive #prompt, body.drive [data-ctl="interact"], body.drive [data-ctl="switch"], body.drive [data-ctl="bag"], body.drive [data-ctl="heal"] { display: none !important; }
+
+#vig { position: absolute; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(0,0,0,.6) 100%); }
+#grain { position: absolute; inset: -64px; pointer-events: none; z-index: 1; opacity: .13; background-repeat: repeat; animation: grainmove .6s steps(5) infinite; }
+@keyframes grainmove { 0% { transform: translate(0,0); } 20% { transform: translate(-23px,17px); } 40% { transform: translate(31px,-9px); } 60% { transform: translate(-12px,-28px); } 80% { transform: translate(19px,26px); } 100% { transform: translate(0,0); } }
+body.lowfx #grain { display: none; }
+body.drive #grain { opacity: .08; }
+
+#hud, #touch, #toasts { z-index: 5; }

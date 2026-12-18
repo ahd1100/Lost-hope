@@ -23,7 +23,7 @@
     var s = LH.settings, r = document.documentElement.style;
     r.setProperty('--bo', s.bo); r.setProperty('--bs', s.bs);
     LH.audio.setVolume(s.vol);
-    $('s-vol').value = Math.round(s.vol * 100); $('s-bo').value = Math.round(s.bo * 100); $('s-bs').value = Math.round(s.bs * 100); $('s-vib').checked = !!s.vib;
+    $('s-vol').value = Math.round(s.vol * 100); $('s-bo').value = Math.round(s.bo * 100); $('s-bs').value = Math.round(s.bs * 100); $('s-vib').checked = !!s.vib; $('s-q').value = s.quality || 'auto';
   };
   function saveSettings() { LH.saveJSON('lh_settings', LH.settings); }
 
@@ -49,6 +49,7 @@
     $('s-vol').oninput = function () { LH.settings.vol = this.value / 100; LH.audio.setVolume(LH.settings.vol); };
     $('s-bo').oninput = function () { LH.settings.bo = this.value / 100; ui.applySettings(); };
     $('s-bs').oninput = function () { LH.settings.bs = this.value / 100; ui.applySettings(); };
+    $('s-q').onchange = function () { LH.settings.quality = this.value; saveSettings(); if (LH.applyQuality) LH.applyQuality(); };
     $('s-vib').onchange = function () { LH.settings.vib = this.checked; };
     $('s-del').onclick = function () { click(); confirmBox('حذف التقدم المحفوظ نهائياً؟', function () { LH.game.deleteSave(); ui.refreshMenu(); LH.ui.toast('تم الحذف'); }); };
     $('s-edit').onclick = function () { click(); startEdit(); };
