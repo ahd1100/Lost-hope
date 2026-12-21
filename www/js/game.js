@@ -13,7 +13,7 @@
   var P = null;   // اللاعب (وقت التشغيل)
   LH.cam = { x: 0, shake: 0 };
   game.enemies = []; game.parts = []; game.proj = []; game.doors = []; game.stains = [];
-  game.fires = []; game.waves = []; game.rings = []; game.cars = []; game.expl = [];
+  game.fires = []; game.waves = []; game.rings = []; game.cars = []; game.expl = []; game.pools = [];
   game.target = null; game.dead = false; game.hitstop = 0; game.slow = 0; game.slowScale = 1;
   var LV_KEYS = ['taken', 'killed', 'doors', 'searched', 'said'];
 
@@ -92,7 +92,7 @@
   }
   function loadWorld(x) {
     P = newPlayer(x);
-    game.parts = []; game.proj = []; game.stains = []; game.fires = []; game.waves = []; game.rings = [];
+    game.parts = []; game.proj = []; game.stains = []; game.fires = []; game.waves = []; game.rings = []; game.pools = [];
     game.doors = L.doors.map(function (d) { return { id: d.id, x: d.x, need: d.need, kind: d.kind, state: S.doors[d.id] || d.state }; });
     if (S.flags.power) game.doors.forEach(function (d) { if (d.need === 'power') d.state = 'open'; });
     game.cars = L.objects.filter(function (o) { return o.type === 'car'; });
@@ -274,6 +274,9 @@
     if (e.type === 'screamer') unlockAch('scream');
     if (e.def.loot && Math.random() < e.def.loot) { var n = 1 + Math.floor(Math.random() * 3); S.inv.scrap += n; toast('⚙️ +' + n); }
     if (e.id === 'boss') {
+      game.pools = [];
+      game.proj = game.proj.filter(function (b) { return b.kind !== 'acid' && b.kind !== 'rock'; });
+      game.enemies.forEach(function (m) { if (m.summoned && !m.dead) { m.dead = true; m.hp = 0; m.state = 'dead'; m.deadT = 0; } });
       LH.ui.boss(false, 0, '');
       if (L.bossDrop) { S.inv[L.bossDrop] = 1; toast('+ ' + LH.ITEMS[L.bossDrop].name); }
       game.doors.forEach(function (d) { if (d.need === 'boss') { d.state = 'open'; LH.audio.door(); } });
@@ -284,9 +287,9 @@
     game.save();
   }
   function wakeBoss(e) {
-    e.awake = true; e.state = 'chase'; e.bs = 'walk'; e.cds = { charge: 2.5, throw: 3, slam: 4 };
+    e.awake = true; e.state = 'chase'; e.bs = 'walk'; e.cds = { charge: 2.5, throw: 3, slam: 4, spit: 5, summon: 8, smash: 0 };
     LH.audio.roar(); LH.cam.shake = 10;
-    LH.ui.say(e.type === 'mutant' ? 'المتحور: ...ااااا!' : 'الحارس: ...غررررر!', 2500);
+    LH.ui.say(e.type === 'warden' ? 'سجّان القبو: ...لن يخرج أحد!' : e.type === 'mutant' ? 'المتحور: ...ااااا!' : 'الحارس: ...غررررر!', 2500);
   }
   function dropNow(e) { if (e.ceil) { e.ceil = false; e.dropT = 0.28; } }
 
@@ -591,10 +594,11 @@
 
   /* الزعماء: الحارس المتحور (tank) والمتحور 7 (mutant) */
   function updateBoss(e, dt, dist, dirP, elevated, sees) {
-    var def = e.def, mutant = e.type === 'mutant';
-    if (!e.phase2 && e.hp < e.maxhp * 0.5) { e.phase2 = true; LH.audio.roar(); LH.cam.shake = 10; LH.ui.say(mutant ? 'المتحور يزداد هياجاً!' : 'الحارس يزداد غضباً!', 2500); }
-    var sp = def.speed * (e.phase2 ? 1.25 : 1), cdm = e.phase2 ? 0.65 : 1;
-    ['charge', 'throw', 'slam'].forEach(function (k) { e.cds[k] -= dt; });
+    var def = e.def, mutant = e.type === 'mutant', warden = e.type === 'warden';
+    if (warden && !e.phase3 && e.hp < e.maxhp * 0.25) { e.phase3 = true; e.cds.summon = 0; LH.audio.roar(); LH.cam.shake = 14; LH.ui.say('السجّان فقد عقله تماماً!', 2500); }
+    if (!e.phase2 && e.hp < e.maxhp * 0.5) { e.phase2 = true; LH.audio.roar(); LH.cam.shake = 10; LH.ui.say(warden ? 'درع السجّان يتشقق... صار أسرع!' : mutant ? 'المتحور يزداد هياجاً!' : 'الحارس يزداد غضباً!', 2500); }
+    var sp = def.speed * (e.phase3 ? 1.45 : e.phase2 ? 1.25 : 1), cdm = e.phase3 ? 0.55 : e.phase2 ? 0.7 : 1;
+    ['charge', 'throw', 'slam', 'spit', 'summon', 'smash'].forEach(function (k) { e.cds[k] -= dt; });
     e.t -= dt;
     switch (e.bs) {
       case 'walk':
@@ -603,8 +607,17 @@
         if (game.dead || elevated && dist < 120) { }
         if (e.atkCd <= 0 && !game.dead) {
           var pick = null;
-          if (dist < def.reach + 10 && !elevated) pick = 'swing';
-          else {
+          if (warden && elevated && e.cds.smash <= 0 && dist < 460) pick = 'smash';
+          else if (dist < def.reach + 10 && !elevated) pick = 'swing';
+          else if (warden) {
+            var ws = [];
+            if (e.cds.charge <= 0 && dist > 170 && dist < 600 && !elevated) ws.push('charge');
+            if (e.cds.throw <= 0 && dist > 200) ws.push('throw');
+            if (e.cds.slam <= 0 && dist < 340 && !elevated) ws.push('slam');
+            if (e.cds.spit <= 0 && dist > 130) ws.push('spit');
+            if (e.phase2 && e.cds.summon <= 0 && minions() < 2) ws.push('summon');
+            if (ws.length) pick = LH.pick(ws);
+          } else {
             var opts = [];
             if (e.cds.charge <= 0 && dist > 170 && dist < 560) opts.push('charge');
             if (!mutant && e.cds.throw <= 0 && dist > 240) opts.push('throw');
@@ -614,7 +627,7 @@
           }
           if (pick) {
             e.bs = 'wind'; e.atk = pick; e.face = dirP;
-            e.t = { swing: 0.72, charge: 0.95, throw: 1.0, slam: 1.05, leap: 0.8 }[pick] * (pick === 'swing' ? 1 : cdm + 0.2);
+            e.t = { swing: 0.72, charge: 0.95, throw: 1.0, slam: 1.05, leap: 0.8, spit: 0.85, summon: 1.1, smash: 0.85 }[pick] * (pick === 'swing' ? 1 : cdm + 0.2);
             e.tgx = P.x;
             if (pick !== 'swing') LH.audio.roar();
           }
@@ -646,16 +659,47 @@
         break;
     }
   }
+  function minions() { return game.enemies.filter(function (m) { return m.summoned && !m.dead; }).length; }
+  function summonMinions(e) {
+    var lo = L.arena[0] + 90, hi = L.arena[1] - 190;
+    [-260, 260].forEach(function (off) {
+      if (minions() >= 2) return;
+      var x = LH.clamp(P.x + off, lo, hi), def = ED.crawler;
+      game.enemies.push({ id: 'sum' + (++e.sumN || (e.sumN = 1)), summoned: true, type: 'crawler', def: def, x: x, home: x, y: G, hp: def.hp, maxhp: def.hp,
+        state: 'chase', face: P.x > x ? 1 : -1, tx: x, alertT: 0, lost: 0, atkCd: 0.8, windup: 0, hit: 0, stun: 0.6, anim: 0, groan: 2, wander: 2, wdir: 0,
+        dead: false, deadT: 0, awake: true, rage: 0, t: 0, bs: 'walk', atk: '', cds: {}, vx: 0, burn: 0, ceil: false, dropT: 0, screamCd: 0, phase2: false });
+      dust(x, G, 12, 2);
+    });
+  }
   function doBossAttack(e, dirP, elevated, cdm) {
     var def = e.def, atk = e.atk;
-    if (atk === 'swing') {
+    if (atk === 'smash') {
+      /* ضربة الصندوق: موجة عالية تصيب من يقف فوق المنصات، والنزول عنها ينجيك */
+      LH.cam.shake = 18; LH.audio.explosion(); hitstop(0.07); game.rings.push({ x: e.x, y: G - 100, t: 0 });
+      if (P.y < G - 40 && Math.abs(P.x - e.x) < 500 && !game.dead) {
+        sparks(P.x, P.y, 14); dust(P.x, P.y, 12, 3);
+        hurtPlayer(def.dmg - 4, dirP); P.vy = -260; P.ground = false;
+      }
+      e.bs = 'rec'; e.t = 0.9; e.cds.smash = 2.6 * cdm; e.atkCd = 0.4;
+    } else if (atk === 'spit') {
+      var sx = e.x + e.face * 34, sy = G - def.h * 0.85, ft = 0.8, py = P.y - 36;
+      [-90, 0, 90].forEach(function (off, i) {
+        if (!e.phase2 && i !== 1) return;
+        game.proj.push({ kind: 'acid', x: sx, y: sy, vx: (e.tgx + off - sx) / ft, vy: (py - sy - 450 * ft * ft) / ft, rot: 0 });
+      });
+      LH.audio.glass(); e.bs = 'rec'; e.t = 0.8; e.cds.spit = 6 * cdm;
+    } else if (atk === 'summon') {
+      LH.audio.scream(); LH.cam.shake = 12; game.rings.push({ x: e.x, y: G - 90, t: 0 });
+      summonMinions(e); e.bs = 'rec'; e.t = 0.8; e.cds.summon = 14 * cdm;
+    } else if (atk === 'swing') {
       if (Math.abs(P.x - e.x) < def.reach + 30 && P.y > G - 36 && !game.dead) hurtPlayer(def.dmg, dirP);
       LH.cam.shake = 5; e.bs = 'rec'; e.t = 0.7; e.atkCd = def.cd * cdm * 0.5;
     } else if (atk === 'charge') {
       e.bs = 'charge'; e.cdir = e.face; e.t = 1.05;
     } else if (atk === 'throw') {
       var tx = e.tgx, fl = 0.95;
-      game.proj.push({ kind: 'rock', x: e.x + e.face * 30, y: G - def.h * 0.9, vx: (tx - (e.x + e.face * 30)) / fl, vy: -380, rot: 0, tx: tx });
+      var ry = G - def.h * 0.9, rvy = e.type === 'warden' ? (P.y - 36 - ry - 450 * fl * fl) / fl : -380;
+      game.proj.push({ kind: 'rock', x: e.x + e.face * 30, y: ry, vx: (tx - (e.x + e.face * 30)) / fl, vy: rvy, rot: 0, tx: tx });
       LH.audio.swing(); e.bs = 'rec'; e.t = 0.9; e.cds.throw = 4.5 * cdm;
     } else if (atk === 'slam') {
       LH.cam.shake = 16; LH.audio.explosion(); hitstop(0.06); dust(e.x, G, 14, 3);
@@ -1118,6 +1162,11 @@
       if (!w.hit && !game.dead && Math.abs(P.x - w.x) < 24 && P.y > G - 26) { w.hit = true; hurtPlayer(20, w.dir); }
       if (w.t <= 0 || w.x < 0 || w.x > L.width) game.waves.splice(j, 1);
     }
+    for (var a = game.pools.length - 1; a >= 0; a--) {
+      var pool = game.pools[a]; pool.t -= dt;
+      if (pool.t <= 0) { game.pools.splice(a, 1); continue; }
+      if (!game.dead && Math.abs(P.x - pool.x) < 34 && Math.abs(P.y - pool.y) < 22) hurtPlayer(7, 0);
+    }
     for (var k = game.rings.length - 1; k >= 0; k--) { game.rings[k].t += dt; if (game.rings[k].t > 1.1) game.rings.splice(k, 1); }
     L.objects.forEach(function (o) {
       if (o.type === 'gascloud' && !game.dead && Math.abs(P.x - o.x) < o.w / 2 && !P.hidden) {
@@ -1138,6 +1187,16 @@
       if (b.kind === 'rock') {
         if (!game.dead && Math.hypot(P.x - b.x, (P.y - 36) - b.y) < 30) { hurtPlayer(22, b.vx > 0 ? 1 : -1); game.proj.splice(i, 1); dust(b.x, b.y, 6, 2); continue; }
         if (b.y >= G) { dust(b.x, G, 10, 3); LH.cam.shake = Math.max(LH.cam.shake, 8); LH.audio.land(); game.proj.splice(i, 1); }
+        continue;
+      }
+      if (b.kind === 'acid') {
+        var touch = !game.dead && Math.hypot(P.x - b.x, (P.y - 36) - b.y) < 30;
+        var onPlat = L.platforms.some(function (pl) { return b.vy > 0 && b.x > pl.x && b.x < pl.x + pl.w && b.y >= pl.y && b.y < pl.y + 24; });
+        if (touch) hurtPlayer(16, b.vx > 0 ? 1 : -1);
+        if (touch || onPlat || b.y >= G) {
+          game.pools.push({ x: b.x, y: onPlat ? b.y : G, t: 3.5 });
+          sparks(b.x, Math.min(b.y, G), 5); game.proj.splice(i, 1);
+        }
         continue;
       }
       var dd = doorBetween(ox, b.x), hitE = null;

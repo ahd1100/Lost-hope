@@ -37,8 +37,8 @@
     gatekey:    { name: 'مفتاح البوابة',  icon: '🗝️', desc: 'يفتح بوابة المستشفى.', key: true },
     cutter:     { name: 'قاطع سلاسل',     icon: '✂️', desc: 'يقطع سلسلة بوابة السوق.', key: true },
     labkey:     { name: 'مفتاح المختبر',  icon: '🗝️', desc: 'يفتح باب غرفة التحكم والمختبر.', key: true },
-    cellkey:    { name: 'مفتاح غرفة الناجين', icon: '🔑', desc: 'يفتح الباب الأخير في القبو.', key: true },
-    syringe:    { name: 'حقنة مهدئ',      icon: '💉', desc: 'نادرة: تعيد الصحة والتحمل والكشاف إلى الحد الأقصى وتطفئ الحروق.', use: true, price: 160, pack: 1 },
+    cellkey:    { name: 'مفتاح القبو الأخير', icon: '🔑', desc: 'يفتح الباب الأخير في القبو.', key: true },
+    syringe:    { name: 'حقنة مهدئ',      icon: '💉', desc: 'نادرة: تعيد الصحة والتحمل والكشاف إلى الحد الأقصى وتطفئ الحروق.', use: true, price: 22, pack: 1 },
     classkey:   { name: 'مفتاح الصفوف',   icon: '🗝️', desc: 'يفتح باب ممر الصفوف في المدرسة.', key: true },
     basekey:    { name: 'مفتاح القبو',    icon: '🔐', desc: 'يفتح باب القبو المغلق.', key: true },
     valve:      { name: 'مقبض الصمام',    icon: '🛞', desc: 'يفتح بوابة الفيضان في الأنفاق.', key: true }
@@ -58,6 +58,7 @@
     screamer: { name: 'Screamer', hp: 30,  speed: 105, dmg: 6,  w: 24, h: 72,  sight: 420, hear: 1.4,  reach: 34, wind: 0.5,  cd: 1.4, loot: 0.6 },
     dropper:  { name: 'الزاحف',   hp: 58,  speed: 124, dmg: 17, w: 36, h: 38,  sight: 240, hear: 1.2,  reach: 38, wind: 0.3,  cd: 0.9, loot: 0.5 },
     tank:     { name: 'الحارس المتحور', hp: 380, speed: 56, dmg: 26, w: 46, h: 112, sight: 560, hear: 1.0, reach: 70, wind: 0.8, cd: 1.7, boss: true },
+    warden:   { name: 'سجّان القبو',     hp: 1150, speed: 74, dmg: 30, w: 62, h: 150, sight: 800, hear: 1.0, reach: 82, wind: 0.7, cd: 1.3, boss: true },
     mutant:   { name: 'المتحور 7',      hp: 460, speed: 70, dmg: 28, w: 40, h: 100, sight: 640, hear: 1.0, reach: 62, wind: 0.7, cd: 1.5, boss: true }
   };
 

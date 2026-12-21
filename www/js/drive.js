@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   var D = LH.drive = { active: false };
-  var TRACK = 8200, LANE_Y = [398, 436, 474], LANE_S = [0.84, 0.94, 1.04];
+  var TRACK = 17000, LANE_Y = [398, 436, 474], LANE_S = [0.84, 0.94, 1.04];
   var st = null, cb = null, dark = null, dctx = null, bld = [], rain = [], W = 960, H = 540;
 
   function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -28,9 +28,14 @@
         var wreck = Math.random() < 0.18 && n === 1;
         obs.push({ x: x + k * rnd(0, 40), lane: lanes[k], type: wreck ? 'wreck' : 'z', anim: Math.random() * 6, hit: false, fly: 0, flyDir: 0, off: rnd(-12, 12), var: Math.floor(Math.random() * 3) });
       }
-      x += rnd(250, 430) - Math.min(120, x / 80);
+      x += rnd(260, 420) - Math.min(90, x / 180);
     }
-    st = { pos: 0, v: 230, dur: 100, gap: 560, nitro: 1, nitroT: 0, lane: 1, laneY: LANE_Y[1], obs: obs, t: 0, shake: 0, burstT: 0, warnT: 0, nextBurst: 7, grabCd: 0,
+    /* مطبات على عرض الطريق: أبطئ قبلها. وصناديق إصلاح متفرقة */
+    var bumps = [], kits = [];
+    for (var bx = 2000; bx < TRACK - 1800; bx += rnd(1500, 2300)) bumps.push({ x: bx, hit: false });
+    for (var kx = 3200; kx < TRACK - 1800; kx += 2800) kits.push({ x: kx, lane: Math.floor(rnd(0, 3)), taken: false });
+    obs = obs.filter(function (o) { return bumps.every(function (b) { return Math.abs(b.x - o.x) > 190; }) && kits.every(function (k) { return Math.abs(k.x - o.x) > 190; }); });
+    st = { pos: 0, v: 230, dur: 100, gap: 560, nitro: 1, nitroT: 0, lane: 1, laneY: LANE_Y[1], obs: obs, bumps: bumps, kits: kits, jolt: 0, t: 0, shake: 0, burstT: 0, warnT: 0, nextBurst: 7, grabCd: 0,
       ending: false, over: 0, msgT: 0, msg: '', fx: [], giantAnim: 0, giantStopped: false, flash: 0, roarDone: false };
     D.active = true;
     LH.audio.setAmbience('streets'); LH.audio.setTension(0.7);
@@ -71,7 +76,7 @@
     st.gap += (st.v - vg) * dt; st.gap = Math.min(st.gap, 820);
     st.grabCd = Math.max(0, st.grabCd - dt);
     if (st.gap <= 70 && st.grabCd <= 0 && !st.ending) {
-      st.dur -= 22; st.v *= 0.6; st.gap = 340; st.grabCd = 2.5; st.shake = 16; st.flash = 0.6; LH.audio.crash(); LH.vibrate(160); say('الزومبي أمسك بالسيارة!', 1800);
+      st.dur -= 18; st.v *= 0.6; st.gap = 380; st.grabCd = 2.5; st.shake = 16; st.flash = 0.6; LH.audio.crash(); LH.vibrate(160); say('الزومبي أمسك بالسيارة!', 1800);
     }
     /* ---- العوائق ---- */
     for (var i = 0; i < st.obs.length; i++) {
@@ -80,11 +85,23 @@
       var dx = o.x - st.pos;
       if (Math.abs(dx) < 62 && o.lane === st.lane && Math.abs(st.laneY - LANE_Y[o.lane]) < 16) {
         o.hit = true; o.fly = 0.9; o.flyDir = 1;
-        if (o.type === 'wreck') { st.dur -= 22; st.v *= 0.35; st.shake = 14; LH.audio.crash(); LH.audio.glass(); say('اصطدمت بحطام!', 1200); }
-        else { st.dur -= 8; st.v *= 0.74; st.shake = 7; LH.audio.hit(); LH.audio.crash(); for (var b = 0; b < 8; b++) st.fx.push({ x: o.x, y: LANE_Y[o.lane] - 40, vx: rnd(-80, 260), vy: rnd(-260, -40), l: 0.8 }); }
+        if (o.type === 'wreck') { st.dur -= 18; st.v *= 0.4; st.shake = 14; LH.audio.crash(); LH.audio.glass(); say('اصطدمت بحطام!', 1200); }
+        else { st.dur -= 7; st.v *= 0.76; st.shake = 7; LH.audio.hit(); LH.audio.crash(); for (var b = 0; b < 8; b++) st.fx.push({ x: o.x, y: LANE_Y[o.lane] - 40, vx: rnd(-80, 260), vy: rnd(-260, -40), l: 0.8 }); }
         LH.vibrate(80);
       }
     }
+    st.bumps.forEach(function (b) {
+      var d = b.x - st.pos;
+      if (!b.warned && d < 650 && d > 0) { b.warned = true; say('⚠ مطب! خفّف السرعة', 1300); }
+      if (b.hit || d > 40) return;
+      b.hit = true;
+      if (st.v > 230) { st.dur -= 8; st.v *= 0.6; st.shake = 14; st.jolt = 0.5; LH.audio.crash(); LH.vibrate(90); }
+      else { st.shake = 3; st.jolt = 0.25; LH.audio.step(false); }
+    });
+    st.kits.forEach(function (k) {
+      if (!k.taken && Math.abs(k.x - st.pos) < 55 && k.lane === st.lane) { k.taken = true; st.dur = Math.min(100, st.dur + 30); LH.audio.heal(); say('🔧 أصلحت السيارة +30', 1200); }
+    });
+    st.jolt = Math.max(0, st.jolt - dt);
     for (var f = st.fx.length - 1; f >= 0; f--) { var p = st.fx[f]; p.l -= dt; p.x += (p.vx - st.v) * dt * 0.1; p.y += p.vy * dt; p.vy += 700 * dt; if (p.l <= 0) st.fx.splice(f, 1); }
     st.shake = Math.max(0, st.shake - dt * 24); st.flash = Math.max(0, st.flash - dt * 2);
     st.msgT = Math.max(0, st.msgT - dt);
@@ -168,6 +185,10 @@
     c.fillStyle = 'rgba(200,190,150,0.5)'; var mo = -(s.pos % 140);
     [417, 455].forEach(function (ly) { for (var m = mo; m < W; m += 140) c.fillRect(m, ly, 70, 3); });
     c.fillStyle = 'rgba(0,0,0,0.25)'; for (var cr = 0; cr < 6; cr++) { var cxx = ((cr * 311 - s.pos) % 1900 + 1900) % 1900 - 200; c.fillRect(cxx, 440 + (cr % 3) * 20, 30, 2); }
+    s.bumps.forEach(function (b) {
+      var x = carX + (b.x - s.pos); if (x < -80 || x > W + 80) return;
+      for (var i = 0; i < 9; i++) { var y = 376 + i * 14; c.fillStyle = i % 2 ? '#1a1a1a' : '#e6b91e'; c.fillRect(x - 14 - i * 1.5, y, 28, 14); }
+    });
     /* أعمدة إنارة */
     for (var lp = 0; lp < 6; lp++) {
       var lx = ((lp * 520 - s.pos) % 3120 + 3120) % 3120 - 120; if (lx > W + 50) continue;
@@ -203,7 +224,11 @@
     /* السيارة */
     var dist = (s.pos * 0.06);
     var csc = sc(s.laneY);
-    drawCar(c, carX, s.laneY + 6, csc * 1.0, dist, s.dur, true, t * (0.3 + s.v / 500));
+    drawCar(c, carX, s.laneY + 6 - Math.sin(s.jolt / 0.5 * Math.PI) * 22, csc * 1.0, dist, s.dur, true, t * (0.3 + s.v / 500));
+    s.kits.forEach(function (k) {
+      var x = carX + (k.x - s.pos); if (k.taken || x < -60 || x > W + 60) return;
+      c.fillStyle = '#2f9e55'; c.fillRect(x - 16, LANE_Y[k.lane] - 30, 32, 26); c.fillStyle = '#fff'; c.fillRect(x - 3, LANE_Y[k.lane] - 26, 6, 18); c.fillRect(x - 9, LANE_Y[k.lane] - 20, 18, 6);
+    });
     /* جسيمات */
     s.fx.forEach(function (p) { c.fillStyle = 'rgba(150,15,15,' + Math.max(0, p.l) + ')'; c.fillRect(carX + (p.x - s.pos), p.y, 4, 4); });
     c.restore();
@@ -220,6 +245,7 @@
     c.globalCompositeOperation = 'lighter'; var hg = c.createRadialGradient(carX + 90 * csc, hy, 0, carX + 90 * csc, hy, 70); hg.addColorStop(0, 'rgba(255,240,190,0.4)'); hg.addColorStop(1, 'rgba(255,240,190,0)'); c.fillStyle = hg; c.fillRect(carX, hy - 70, 190, 140);
     var rgl = c.createRadialGradient(carX - 84 * csc, hy + 2, 0, carX - 84 * csc, hy + 2, 36); rgl.addColorStop(0, 'rgba(255,40,30,0.5)'); rgl.addColorStop(1, 'rgba(255,40,30,0)'); c.fillStyle = rgl; c.fillRect(carX - 130, hy - 40, 90, 80);
     c.globalCompositeOperation = 'source-over';
+    s.bumps.forEach(function (b) { var x = carX + (b.x - s.pos); if (x > carX + 60 && x < W + 40) rtl(c, '⚠ مطب', x, 372, 'bold 15px Cairo, sans-serif', '#ffd23a'); });
     /* مطر */
     c.strokeStyle = 'rgba(170,185,210,0.2)'; c.lineWidth = 1; c.beginPath();
     rain.forEach(function (r) { r.y += r.s * 0.016; r.x -= 90 * 0.016 + s.v * 0.01; if (r.y > H) { r.y = -10; r.x = Math.random() * (W + 200); } if (r.x < -20) r.x = W + 20; c.moveTo(r.x, r.y); c.lineTo(r.x - 4, r.y + 14); }); c.stroke();

@@ -22,12 +22,10 @@
       { x: 5800, w: 120, y: P, kind: 'dumpster' }
     ],
     objects: [
-      { id: 'ssv1', type: 'save', x: 200, kind: 'radio' },
       { id: 'sn1',  type: 'note', x: 420, note: 's1' },
       { id: 'sc1',  type: 'car', x: 700,  kind: 'sedan', alarm: true, loot: { bandage: 1, pistolAmmo: 3 } },
       { id: 'sp1',  type: 'crate', x: 1150, kind: 'box', give: { bottle: 2, rag: 1, scrap: 2 } },
       { id: 'sc2',  type: 'car', x: 1500, kind: 'van', w: 190, h: 70, loot: { medkit: 1 } },
-      { id: 'ssv2', type: 'save', x: 1760, kind: 'bed' },
       { id: 'sc3',  type: 'car', x: 2000, kind: 'sedan', alarm: true },
       { id: 'sn2',  type: 'note', x: 2500, note: 's2' },
       { id: 'sc4',  type: 'car', x: 2800, kind: 'taxi', loot: { cutter: 1 } },
@@ -59,7 +57,7 @@
       { id: 'st4', x: 4300, text: 'صراخ من بعيد... شيء ما سيجمعهم كلهم. كن مستعداً.' },
       { id: 'st5', x: 5250, text: 'سلسلة ضخمة على البوابة. أحتاج قاطعاً... ربما في سيارة الأجرة.' }
     ],
-    checkpoints: [1760, 3450, 5150],
+    checkpoints: [],
     objective: function (S, P, g) {
       if (P.x > 5200) return 'تقدّم نحو المحطة عبر الحاجز';
       if (S.inv.cutter) return 'اقطع السلسلة عند الحاجز';
@@ -85,7 +83,6 @@
       { x: 4500, w: 120, y: P, kind: 'crate' }, { x: 5200, w: 110, y: P, kind: 'dumpster' }
     ],
     objects: [
-      { id: 'gsv1', type: 'save', x: 200, kind: 'radio' },
       { id: 'gt',   type: 'trader', x: 1100 },
       { id: 'gn1',  type: 'note', x: 480, note: 'g1' },
       { id: 'gp1',  type: 'crate', x: 1300, kind: 'box', give: { bandage: 1, pistolAmmo: 3, scrap: 3 } },
@@ -97,7 +94,6 @@
       { id: 'gn2',  type: 'note', x: 3200, note: 'g2' },
       { id: 'gx4',  type: 'explosive', kind: 'tanker', x: 3750, r: 260, h: 110, w: 190 },
       { id: 'gp2',  type: 'crate', x: 3300, kind: 'locker', give: { medkit: 1, shells: 3, alcohol: 1 } },
-      { id: 'gsv3', type: 'save', x: 3940, kind: 'radio' },
       { id: 'gp3',  type: 'crate', x: 4400, kind: 'box', give: { bandage: 2, pistolAmmo: 4, scrap: 4 } },
       { id: 'gp4',  type: 'crate', x: 5000, kind: 'locker', give: { medkit: 1, shells: 4, bottle: 2 } },
       { id: 'gexit', type: 'exit', x: 5900, kind: 'gate' }
@@ -119,7 +115,7 @@
       { id: 'gt2', x: 2000, text: 'مضخات ووقود متسرّب. رصاصة واحدة قد تشعل المكان... ابقَ بعيداً عن الانفجار.' },
       { id: 'gt3', x: 3600, text: 'الشاحنة الصهريج... لو انفجرت ستفتح الحطام. لكن عليّ الابتعاد جيداً.' }
     ],
-    checkpoints: [1860, 3940],
+    checkpoints: [],
     objective: function (S, P, g) {
       if (g.doorState('gd2') === 'open') return 'تابع نحو مدخل الأنفاق';
       if (P.x > 1800) return 'فجّر الصهريج لفتح الطريق (من مسافة آمنة)';
@@ -149,10 +145,8 @@
       { x: 4700, w: 130, y: P, kind: 'rubble' }, { x: 6000, w: 120, y: P, kind: 'crate' }
     ],
     objects: [
-      { id: 'tsv1', type: 'save', x: 200, kind: 'radio' },
       { id: 'tn1',  type: 'note', x: 450, note: 't1' },
       { id: 'tp1',  type: 'crate', x: 1000, kind: 'locker', give: { battery: 2, bandage: 1 } },
-      { id: 'tsv2', type: 'save', x: 1850, kind: 'bed' },
       { id: 'tw1',  type: 'warp', x: 2000, to: 2320, label: 'الممر الأيسر', dir: 'L', msg: 'الممر الأيسر... رائحة زيت وصدأ.' },
       { id: 'tw2',  type: 'warp', x: 2130, to: 3580, label: 'الممر الأيمن', dir: 'R', msg: 'الممر الأيمن... أسمع ماءً يتدفق.' },
       { id: 'tn2',  type: 'note', x: 2500, note: 't2' },
@@ -165,7 +159,6 @@
       { id: 'tn3',  type: 'note', x: 4400, note: 't3' },
       { id: 'tsv3', type: 'save', x: 5230, kind: 'radio' },
       { id: 'tp4',  type: 'crate', x: 5600, kind: 'locker', give: { medkit: 2, pistolAmmo: 6, shells: 4 } },
-      { id: 'tsv4', type: 'save', x: 5450, kind: 'bed' },
       { id: 'texit', type: 'exit', x: 7080, need: 'labkey', kind: 'door', msg: 'الباب مقفل... المفتاح مع المتحور.' }
     ],
     enemies: [
@@ -188,7 +181,7 @@
       { id: 'tt6', x: 3550, text: 'خط القطار. البوابة الحديدية في آخره تحتاج مقبض الصمام الذي وجدته.' },
       { id: 'tt4', x: 5350, text: 'خلف هذا الباب رائحة موت... هذا المكان الذي بدأ فيه كل شيء.' }
     ],
-    checkpoints: [1850, 5230],
+    checkpoints: [],
     objective: function (S, P, g) {
       if (g.killed('boss')) return 'خذ المفتاح وافتح الباب الأخير';
       if (P.x > 5300) return 'اهزم المتحور';

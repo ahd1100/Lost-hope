@@ -17,7 +17,6 @@
       { x: 3600, w: 110, y: P, kind: 'dumpster' }, { x: 5200, w: 120, y: P, kind: 'crate' }
     ],
     objects: [
-      { id: 'msv1', type: 'save', x: 200, kind: 'radio' },
       { id: 'mn1',  type: 'note', x: 480, note: 'h1' },
       { id: 'mh1',  type: 'hide', x: 760, kind: 'box' },
       { id: 'mp1',  type: 'crate', x: 1250, kind: 'box', give: { bandage: 2, pistolAmmo: 4, scrap: 3 } },
@@ -30,7 +29,6 @@
       { id: 'mn2',  type: 'note', x: 3200, note: 'h2' },
       { id: 'mc2',  type: 'car', x: 3800, kind: 'van', w: 190, h: 70, loot: { medkit: 1, pistolAmmo: 4 } },
       { id: 'mh3',  type: 'hide', x: 4250, kind: 'box' },
-      { id: 'msv3', type: 'save', x: 4460, kind: 'radio' },
       { id: 'mp3',  type: 'crate', x: 4700, kind: 'locker', give: { syringe: 1, shells: 4, bandage: 1 } },
       { id: 'mp4',  type: 'crate', x: 5300, kind: 'box', give: { bandage: 2, pistolAmmo: 5, scrap: 4 } },
       { id: 'mc3',  type: 'car', x: 6150, kind: 'sedan' },
@@ -53,7 +51,7 @@
       { id: 'mt3', x: 3900, text: 'براميل وقود... انفجار واحد قد يخلّصني من نصف الساحة.' },
       { id: 'mt4', x: 5900, text: 'سيارتي القديمة! لو انطلقتُ بها سأصل إلى المدرسة. لكن يبدو أن شيئاً ضخماً يتبعني...' }
     ],
-    checkpoints: [1050, 2260, 3400, 4460],
+    checkpoints: [],
     objective: function (S, P, g) {
       if (P.x > 4400) return 'اصعد إلى السيارة في آخر الموقف';
       if (P.x > 2200) return 'اعبر الساحة (اختبئ أو قاتل)';
@@ -64,7 +62,7 @@
   /* ===== المرحلة 6: المدرسة القديمة ===== */
   LH.defLevel({
     id: 'school', name: 'المدرسة القديمة', width: 10400, spawn: 250, next: null, ambience: 'indoor', weather: 'rain',
-    arena: [8900, 10350], bossDrop: 'cellkey', bossSay: 'سقط حارس القبو... وسقط منه مفتاح غرفة الناجين.',
+    arena: [8900, 10350], bossDrop: 'cellkey', bossSay: 'سقط سجّان القبو... وسقط منه مفتاح القبو الأخير.',
     rooms: [
       { id: 'K0', x0: 0,    x1: 1200,  name: 'بوابة المدرسة',   amb: 0.3,  theme: 'street', sky0: '#0f1218', sky1: '#1a1f27', sky2: '#222830' },
       { id: 'K1', x0: 1200, x1: 3200,  name: 'صالة الاستقبال',  amb: 0.5,  theme: 'room' },
@@ -87,11 +85,9 @@
       { x: 8500, w: 110, y: P, kind: 'crate' }, { x: 9500, w: 130, y: P, kind: 'crate' }
     ],
     objects: [
-      { id: 'ksv0', type: 'save', x: 180, kind: 'radio' },
       { id: 'kn0',  type: 'note', x: 420, note: 'k1' },
       { id: 'kp0',  type: 'crate', x: 800, kind: 'box', give: { bandage: 1, pistolAmmo: 3, scrap: 2 } },
       /* الاستقبال */
-      { id: 'ksv1', type: 'save', x: 1290, kind: 'bed' },
       { id: 'kt',   type: 'trader', x: 1520 },
       { id: 'kh1',  type: 'hide', x: 1950, kind: 'closet' },
       { id: 'kp1',  type: 'crate', x: 2250, kind: 'cart', give: { bandage: 2, shells: 3, scrap: 3 } },
@@ -103,7 +99,6 @@
       { id: 'kp2',  type: 'crate', x: 3950, kind: 'locker', give: { medkit: 1, pistolAmmo: 4, alcohol: 1 } },
       { id: 'kn2',  type: 'note', x: 4300, note: 'k3' },
       { id: 'kh3',  type: 'hide', x: 4650, kind: 'closet' },
-      { id: 'ksv2', type: 'save', x: 4900, kind: 'radio' },
       { id: 'kp3',  type: 'crate', x: 5250, kind: 'locker', give: { shells: 4, bandage: 2, bottle: 2 } },
       { id: 'kg2',  type: 'gascloud', x: 5400, w: 280 },
       /* الباحة */
@@ -121,7 +116,7 @@
       { id: 'kh5',  type: 'hide', x: 8500, kind: 'closet' },
       { id: 'kn4',  type: 'note', x: 8700, note: 'k5' },
       { id: 'ksp',  type: 'survivor', x: 10320, kind: 'trader', say: 'ناجٍ: "أغلق الباب... أرجوك... هو ما زال في الأعلى!"' },
-      { id: 'kexit', type: 'exit', x: 10240, need: 'cellkey', kind: 'door', msg: 'الباب الأخير مقفل... المفتاح مع حارس القبو.' }
+      { id: 'kexit', type: 'exit', x: 10240, kind: 'door' }
     ],
     enemies: [
       { id: 'ke1', type: 'walker', x: 700 }, { id: 'ke2', type: 'walker', x: 1000 },
@@ -131,7 +126,7 @@
       { id: 'ke13', type: 'walker', x: 5900 }, { id: 'ke14', type: 'runner', x: 6200 }, { id: 'ke15', type: 'brute', x: 6500 }, { id: 'ke16', type: 'walker', x: 6800 },
       { id: 'ke17', type: 'screamer', x: 7100 }, { id: 'ke18', type: 'runner', x: 7400 },
       { id: 'ke19', type: 'dropper', x: 8200 }, { id: 'ke20', type: 'crawler', x: 8450 }, { id: 'ke21', type: 'walker', x: 8650 },
-      { id: 'boss', type: 'mutant', x: 9750, name: 'حارس القبو', hpMul: 1.6, dmgMul: 1.15 }
+      { id: 'boss', type: 'warden', x: 9750 }
     ],
     lights: [
       { x: 300, y: 130, r: 200, flick: true }, { x: 1500, y: 150, r: 220 }, { x: 2400, y: 150, r: 200, flick: true },
@@ -146,10 +141,10 @@
       { id: 'kt5', x: 5700, text: 'الباحة... كم لعبنا هنا أنا وسارة. الآن تملؤها أشباح.' },
       { id: 'kt6', x: 8000, text: 'القبو... أسمع أنفاساً مرتجفة خلف الباب في الآخر. وشيئاً ضخماً يحرسه.' }
     ],
-    checkpoints: [1290, 2800, 4900, 6900],
+    checkpoints: [],
     objective: function (S, P, g) {
       if (g.killed('boss')) return 'خذ المفتاح وافتح باب الناجين';
-      if (P.x > 7900) return 'اهزم حارس القبو';
+      if (P.x > 7900) return 'اهزم سجّان القبو';
       if (P.x > 5600) return S.inv.basekey ? 'انزل إلى القبو' : 'ابحث عن مفتاح القبو في الباحة';
       if (P.x > 3300) return 'اعبر الصفوف نحو الباحة';
       if (P.x > 1200) return S.inv.classkey ? 'افتح باب الصفوف' : 'ابحث عن مفتاح الصفوف في الاستقبال';

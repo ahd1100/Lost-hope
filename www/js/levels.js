@@ -22,8 +22,7 @@
         d.platforms.push({ x: o.x - o.w / 2, w: o.w, y: G - o.h, kind: 'car', car: o });
       }
     });
-    /* نقاط الحفظ التلقائي أقل: كل ثانية نقطة فقط (الحفظ اليدوي بالأسرّة والراديو يبقى) */
-    d.checkpoints = (d.checkpoints || []).filter(function (x, i) { return i % 2 === 1; });
+    d.checkpoints = d.checkpoints || [];
     LH.levels[d.id] = d;
     return d;
   };
@@ -56,7 +55,6 @@
       { x: 7080, w: 170, y: P, kind: 'vehicle' },{ x: 7500, w: 90,  y: P, kind: 'crate' }
     ],
     objects: [
-      { id: 'sv1',   type: 'save', x: 300,  kind: 'bed' },
       { id: 'm1',    type: 'memory', x: 470, mem: 'm1', label: 'صورة' },
       { id: 'pipe',  type: 'pickup', x: 600, give: { weapon: 'pipe' }, label: 'أنبوب حديدي' },
       { id: 'c1',    type: 'crate',  x: 760, kind: 'locker', give: { bandage: 1, bottle: 1, rag: 1 } },
@@ -65,7 +63,6 @@
       { id: 'n2',    type: 'note',   x: 1700, note: 'n2' },
       { id: 'pistol',type: 'pickup', x: 1850, give: { weapon: 'pistol', pistolAmmo: 6 }, label: 'مسدس الشرطي', corpse: true },
       { id: 'c3',    type: 'crate',  x: 2250, kind: 'cart', give: { alcohol: 1, bottle: 1, scrap: 2 } },
-      { id: 'sv2',   type: 'save', x: 2340, kind: 'radio' },
       { id: 'c4',    type: 'crate',  x: 2800, kind: 'locker', give: { medkit: 1, scrap: 3 } },
       { id: 'c5',    type: 'crate',  x: 3100, kind: 'cart', give: { bandage: 2, pistolAmmo: 3 } },
       { id: 'bat1',  type: 'pickup', x: 3490, y: P, give: { battery: 1 }, label: 'بطارية' },
@@ -83,7 +80,6 @@
       { id: 'c6',    type: 'crate',  x: 5900, kind: 'locker', give: { shells: 3, bandage: 1, scrap: 4 } },
       { id: 'bat4',  type: 'pickup', x: 6150, y: P, give: { battery: 1 }, label: 'بطارية' },
       { id: 'gen',   type: 'generator', x: 6420 },
-      { id: 'sv4',   type: 'save', x: 6680, kind: 'radio' },
       { id: 'c7',    type: 'crate',  x: 6900, kind: 'cart', give: { medkit: 1, shells: 3, pistolAmmo: 4, scrap: 5 } },
       { id: 'exit',  type: 'exit',   x: 7780, need: 'gatekey' }
     ],
@@ -116,7 +112,7 @@
       { id: 't8', x: 5260, text: 'الظلام دامس... الكشاف يعمل تلقائياً هنا، لكن البطارية لن تدوم.' },
       { id: 't9', x: 6700, text: 'مطر... أول هواء نقي منذ أسابيع. لكن ذلك الشيء عند البوابة... انتبه لحركاته: كل ضربة لها إشارة تحذير.' }
     ],
-    checkpoints: [1050, 2450, 3850, 5250, 6650],
+    checkpoints: [],
     objective: function (S, P, g) {
       if (g.killed('boss')) return 'افتح بوابة المستشفى واخرج';
       if (S.flags.power) return 'اهزم الحارس عند البوابة';

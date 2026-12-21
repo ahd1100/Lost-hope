@@ -363,8 +363,9 @@
   /* ---------- الزعماء ---------- */
   var PAL_TANK = { skin: '#7d5a52', hair: '#16100e', shirt: '#24262d', pants: '#1c1d22', boots: '#0e0f11', bone: '#d9d0c0', vein: '#ff4a32' };
   var PAL_MUT = { skin: '#8c9ea6', hair: '#10161a', shirt: '#cfd3cc', pants: '#2a3036', boots: '#14181b', bone: '#e6e9e4', vein: '#38e1ff' };
+  var PAL_WARD = { skin: '#6f7a4e', hair: '#0c0e08', shirt: '#2b1416', pants: '#17120f', boots: '#0a0807', bone: '#e8dfc4', vein: '#b6ff2a' };
   C.boss = function (c, e, cx, t) {
-    var mut = e.type === 'mutant', x = e.x - cx, bs = e.bs, atk = e.atk;
+    var ward = e.type === 'warden', mut = e.type === 'mutant', x = e.x - cx, bs = e.bs, atk = e.atk;
     var yoff = (bs === 'leap' && e.ly) ? e.ly : 0;
     var moving = bs === 'walk' || bs === 'charge';
     var o = { pal: mut ? PAL_MUT : PAL_TANK, face: e.face, t: e.anim, style: 'zombie', blood: true, hit: e.hit, burn: e.burn > 0,
@@ -373,10 +374,13 @@
       vest: mut ? null : '#1d1f26', scar: !mut, headTilt: 0.08, helmet: mut ? null : null,
       phase: e.anim * (e.phase2 ? 5.2 : 4), speed: moving ? (bs === 'charge' ? 1 : 0.4) : 0.03, stride: moving ? (bs === 'charge' ? 26 : 15) : 2, lift: moving ? (bs === 'charge' ? 12 : 5) : 0,
       arms: 'hang', drag: false };
+    if (ward) { o.pal = PAL_WARD; o.scale = 2.05; o.wide = 1.9; o.torsoW = 13; o.legW = 12; o.armW = 1.6; o.armScale = 1.35; o.vest = '#3a3d42'; o.headScale = 0.66; }
     if (bs === 'walk') { o.arms = 'hang'; o.handN = [18, 30]; o.handF = [10, 26]; }
     if (bs === 'wind') {
       var pr = LH.clamp(1 - e.t / 0.9, 0, 1);
       if (atk === 'swing') { o.arms = 'raise'; o.handN = [10, -42 * pr]; o.handF = [-4, -30 * pr]; o.leanAdd = -6 * pr; }
+      else if (atk === 'smash' || atk === 'summon') { o.arms = 'raise'; o.handN = [16, -46]; o.handF = [-12, -44]; o.headTilt = -0.45; o.jaw = 1.6; }
+      else if (atk === 'spit') { o.headTilt = -0.5; o.jaw = 1.9; o.leanAdd = -7 * pr; o.handN = [18, 24]; o.handF = [10, 22]; }
       else if (atk === 'slam') { o.arms = 'raise'; o.handN = [8, -48]; o.handF = [-6, -42]; o.leanAdd = -8 * pr; o.headTilt = -0.2; }
       else if (atk === 'throw') { o.arms = 'raise'; o.handN = [10, -44]; o.handF = [-2, -40]; o.hold = function (cc, hx, hy) { cc.fillStyle = '#5a5650'; cc.beginPath(); cc.arc(hx + 3, hy - 9, 11, 0, 7); cc.fill(); cc.fillStyle = '#3a3733'; cc.beginPath(); cc.arc(hx + 6, hy - 11, 5, 0, 7); cc.fill(); }; o.leanAdd = -4; }
       else if (atk === 'charge' || atk === 'leap') { o.crouch = 0.55; o.arms = 'back'; o.leanAdd = 6; o.stride = 6; o.speed = 0.15; o.headDY = 4; }
@@ -385,7 +389,20 @@
     if (bs === 'leap') { o.air = true; o.arms = 'raise'; o.handN = [20, -30]; o.handF = [14, -26]; }
     if (bs === 'rec') { o.arms = 'slam'; o.leanAdd = 3; o.headDY = 3; }
     if (bs === 'stun') { o.arms = 'hang'; o.handN = [8, 36]; o.handF = [2, 34]; o.leanAdd = 8; o.headTilt = 0.6; o.crouch = 0.5; o.headDY = 6; }
+    if (ward) {
+      /* هالة وأشواك عظمية وسلاسل ونواة متوهجة */
+      var pu = 0.5 + 0.5 * Math.sin(t * (e.phase3 ? 12 : 5)), col = e.phase3 ? '255,60,30' : '150,255,40';
+      var au = c.createRadialGradient(x, G - 85, 10, x, G - 85, 115); au.addColorStop(0, 'rgba(' + col + ',' + (0.18 + 0.12 * pu) + ')'); au.addColorStop(1, 'rgba(' + col + ',0)');
+      c.fillStyle = au; c.fillRect(x - 115, G - 200, 230, 230);
+      c.fillStyle = '#d8cfae'; c.strokeStyle = '#000'; c.lineWidth = 1.5;
+      for (var s = 0; s < 4; s++) { var bx = x - e.face * (14 + s * 7), by = G - 140 + s * 19; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - e.face * (30 - s * 3), by - 24); c.lineTo(bx + e.face * 2, by + 12); c.closePath(); c.fill(); c.stroke(); }
+    }
     var eye = rig(c, x, G + yoff, o);
+    if (ward) {
+      c.fillStyle = 'rgba(' + col + ',' + (0.6 + 0.4 * pu) + ')'; c.beginPath(); c.arc(x + e.face * 8, G - 98 + yoff, 7 + 2 * pu, 0, 7); c.fill();
+      c.strokeStyle = '#8d9096'; c.lineWidth = 3;
+      for (var ch = 0; ch < 8; ch++) { c.beginPath(); c.ellipse(x - 26 + ch * 7.5, G - 80 + Math.sin(ch / 7 * Math.PI) * 14 + yoff, 5, 3, ch % 2 ? 0.9 : -0.3, 0, 7); c.stroke(); }
+    }
     if (bs === 'stun') { for (var i = 0; i < 3; i++) { var a = t * 4 + i * 2.1; c.fillStyle = '#ffe36a'; c.beginPath(); c.arc(x + Math.cos(a) * 20, G - 150 * (mut ? 0.9 : 1) + Math.sin(a) * 6, 3, 0, 7); c.fill(); } }
     return eye;
   };
@@ -396,7 +413,7 @@
     var big = e.def && e.def.boss, sc = big ? 1.5 : (e.type === 'brute' ? 1.2 : 1);
     c.rotate(-(e.face || 1) * PI / 2 + 0.05);
     var pal = kind === 'cop' ? { skin: '#8d7e6c', hair: '#1a1410', shirt: '#1d2733', pants: '#171f2a', boots: '#0b0c0e' } : (PAL_Z[e.type] || PAL_Z.walker);
-    if (e.type === 'tank') pal = PAL_TANK; if (e.type === 'mutant') pal = PAL_MUT;
+    if (e.type === 'tank') pal = PAL_TANK; if (e.type === 'mutant') pal = PAL_MUT; if (e.type === 'warden') { pal = PAL_WARD; sc = 2.05; }
     rig(c, 0, 0, { pal: pal, face: 1, scale: sc, arms: 'idle', blood: true, style: 'zombie', torn: true, bigArm: big, vest: e.type === 'brute' ? '#1f2127' : null });
     c.restore();
     ell(c, sx, G - 1, 36 * sc, 4, 'rgba(70,8,8,0.6)');

@@ -818,7 +818,7 @@
   }
 
   /* ============ الأعداء ============ */
-  var EYE = { walker: '#c9b46a', runner: '#ff7a3a', brute: '#ff4a2a', screamer: '#a0ecff', crawler: '#ff5a2a', dropper: '#b6ff7a', tank: '#ff2a1a', mutant: '#38e1ff' };
+  var EYE = { walker: '#c9b46a', runner: '#ff7a3a', brute: '#ff4a2a', screamer: '#a0ecff', crawler: '#ff5a2a', dropper: '#b6ff7a', tank: '#ff2a1a', mutant: '#38e1ff', warden: '#b6ff2a' };
   function drawEnemy(e, cx) {
     var x = e.x - cx; if (x < -160 || x > W + 160) return;
     var C = LH.chars;
@@ -843,7 +843,7 @@
   /* ============ علامات تحذير الزعيم (لتفادي الضربات) ============ */
   function drawTelegraph(e, cx) {
     if (e.dead || !e.def.boss || !e.awake) return;
-    var x = e.x - cx, bs = e.bs, atk = e.atk, dur = { swing: 0.72, charge: 0.95, throw: 1.0, slam: 1.05, leap: 0.8 }[atk] || 1;
+    var x = e.x - cx, bs = e.bs, atk = e.atk, dur = { swing: 0.72, charge: 0.95, throw: 1.0, slam: 1.05, leap: 0.8, spit: 0.85, summon: 1.1, smash: 0.85 }[atk] || 1;
     var pr = bs === 'wind' ? LH.clamp(1 - e.t / (dur * 1.3), 0.1, 1) : 1;
     var pulse = 0.5 + 0.5 * Math.sin(t * 22), a = 0.18 + 0.3 * pr * (0.6 + 0.4 * pulse);
     ctx.save();
@@ -860,6 +860,13 @@
         var tx = e.tgx - cx; ell(tx, G + 3, 36 * pr + 8, 7 * pr + 2, 'rgba(255,50,30,' + (a + 0.1) + ')'); ctx.strokeStyle = 'rgba(255,90,60,' + a + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(tx, G + 3, 44, 9, 0, 0, 7); ctx.stroke();
       } else if (atk === 'leap' && e.tgx != null) {
         var lx = e.tgx - cx; ell(lx, G + 3, 70 * pr + 8, 11 * pr + 2, 'rgba(255,50,30,' + (a + 0.1) + ')'); ctx.strokeStyle = 'rgba(255,90,60,' + (a + 0.15) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(lx, G + 3, 78, 12, 0, 0, 7); ctx.stroke();
+      } else if (atk === 'smash') {
+        var hy = G - 85; ctx.fillStyle = 'rgba(255,60,30,' + (a * 0.8) + ')'; ctx.fillRect(x - 500, hy - 5, 1000, 10);
+        rtl('⚠ انزل عن الصندوق!', x, G - e.def.h - 46, 'bold 18px ' + FONT, '#ff8a6a');
+      } else if (atk === 'spit' && e.tgx != null) {
+        ell(e.tgx - cx, G + 3, 40 * pr + 8, 8 * pr + 2, 'rgba(150,255,40,' + (a + 0.1) + ')');
+      } else if (atk === 'summon') {
+        ctx.strokeStyle = 'rgba(180,80,255,' + (a + 0.2) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, G + 3, 60 + 60 * pr, 12, 0, 0, 7); ctx.stroke();
       } else if (atk === 'swing') {
         var rch = (e.def.reach || 90) + 30, dd = e.face;
         var sg = ctx.createLinearGradient(x, 0, x + dd * rch, 0); sg.addColorStop(0, 'rgba(255,40,30,' + (a * 0.9) + ')'); sg.addColorStop(1, 'rgba(255,40,30,0)');
@@ -922,7 +929,7 @@
     }
     game.proj.forEach(function (b) {
       var bx = b.x - cx;
-      if (b.kind === 'rock') {
+      if (b.kind === 'acid') { circ(b.x - cx, b.y, 9, '#8ade1c'); circ(b.x - cx - 2, b.y - 2, 4, '#e2ff9a'); } else if (b.kind === 'rock') {
         if (b.tx != null) { var ta = 0.25 + 0.2 * Math.sin(t * 24); ell(b.tx - cx, G + 3, 30, 6, 'rgba(255,50,30,' + ta + ')'); }
         ctx.save(); ctx.translate(bx, b.y); ctx.rotate(b.rot); ctx.fillStyle = '#05050a'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, 7); ctx.fill(); ctx.fillStyle = '#5a5650'; ctx.beginPath(); ctx.arc(0, 0, 12, 0, 7); ctx.fill(); ctx.fillStyle = '#3a3733'; ctx.beginPath(); ctx.arc(3, -3, 5, 0, 7); ctx.fill(); ctx.restore();
         return;
@@ -938,6 +945,10 @@
     game.stains.forEach(function (s) { var sx = s.x - cx; if (sx > -20 && sx < W + 20) { ctx.beginPath(); ctx.ellipse(sx, G + 2 + (s.w % 5), s.w, 2.5, 0, 0, 7); ctx.fill(); } });
   }
   function drawWaves(game, cx) {
+    game.pools.forEach(function (p) {
+      var al = Math.min(1, p.t);
+      ell(p.x - cx, p.y, 34, 6, 'rgba(120,220,30,' + (0.65 * al) + ')'); ell(p.x - cx + Math.sin(p.t * 9) * 12, p.y - 6, 3, 3, 'rgba(220,255,150,' + al + ')');
+    });
     game.waves.forEach(function (w) {
       var sx = w.x - cx, a = Math.min(1, w.t / 0.6);
       ctx.fillStyle = 'rgba(150,140,125,' + (0.5 * a) + ')'; ctx.beginPath(); ctx.moveTo(sx - w.dir * 30, G); ctx.quadraticCurveTo(sx - w.dir * 8, G - 26, sx + w.dir * 4, G - 30); ctx.lineTo(sx + w.dir * 10, G); ctx.fill();
