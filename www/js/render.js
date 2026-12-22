@@ -921,6 +921,7 @@
       if (sx < -30 || sx > W + 30) continue;
       if (p.k === 'blood') ctx.fillStyle = 'rgba(120,10,10,' + a + ')';
       else if (p.k === 'glass') ctx.fillStyle = 'rgba(190,225,230,' + a + ')';
+      else if (p.k === 'poison') ctx.fillStyle = 'rgba(90,230,80,' + a + ')';
       else if (p.k === 'spark') ctx.fillStyle = 'rgba(255,210,120,' + a + ')';
       else if (p.k === 'fire') { ctx.fillStyle = 'rgba(255,' + Math.floor(70 + 140 * a) + ',20,' + (a * 0.85) + ')'; ctx.beginPath(); ctx.arc(sx, p.y, p.s * (0.4 + a * 0.6), 0, 7); ctx.fill(); continue; }
       else if (p.k === 'smoke') { ctx.fillStyle = 'rgba(40,40,42,' + a * 0.5 + ')'; ctx.beginPath(); ctx.arc(sx, p.y, p.s * (1.6 - a * 0.6), 0, 7); ctx.fill(); continue; }

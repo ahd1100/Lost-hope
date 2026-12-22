@@ -23,7 +23,7 @@
       v: 2, level: 'hospital', hp: 100, st: 100, px: 300, ckx: 300, battery: 100, flashMode: 'auto',
       weapons: ['knife'], wep: 'knife', loaded: { pistol: 0, shotgun: 0 },
       inv: { bandage: 0, medkit: 0, battery: 0, bottle: 0, molotov: 0, pistolAmmo: 0, shells: 0, rag: 0, alcohol: 0, scrap: 0, keycard: 0, fuel: 0, gatekey: 0, cutter: 0, valve: 0, labkey: 0, syringe: 0, classkey: 0, basekey: 0 },
-      lv: {}, notes: {}, mem: {}, flags: {}, time: 0, day: 47,
+      lv: {}, notes: {}, mem: {}, flags: {}, dur: {}, time: 0, day: 47,
       stats: { kills: 0, melee: 0, shots: 0, hurt: 0, stealth: 0 }
     };
   }
@@ -38,7 +38,7 @@
     }
     Object.keys(f.inv).forEach(function (k) { if (s.inv[k] == null) s.inv[k] = 0; });
     if (s.weapons.indexOf('knife') < 0) s.weapons.unshift('knife');
-    ['mem', 'notes', 'flags', 'lv'].forEach(function (k) { if (!s[k]) s[k] = {}; });
+    ['mem', 'notes', 'flags', 'lv', 'dur'].forEach(function (k) { if (!s[k]) s[k] = {}; });
     if (!s.stats) s.stats = f.stats; if (s.stats.stealth == null) s.stats.stealth = 0;
     return s;
   }
@@ -65,17 +65,37 @@
   game.killed = function (id) { return !!S.killed[id]; };
   game.doorState = function (id) { for (var i = 0; i < game.doors.length; i++) if (game.doors[i].id === id) return game.doors[i].state; return null; };
 
+  /* ---------- بعد الموت: الزومبي يرجعون والشنطة تتجدد ---------- */
+  var DEATH_KIT = { medkit: 4, bandage: 2, battery: 1, bottle: 5, molotov: 1, syringe: 1, rag: 1, alcohol: 1 };
+  var DEATH_AMMO = { pistol: 15, shotgun: 12 };
+  function applyDeathReset() {
+    // الوحوش الرئيسية المهزومة تبقى ميتة (مفاتيحها أُخذت)
+    Object.keys(S.killed).forEach(function (id) { if (id !== 'boss') delete S.killed[id]; });
+    Object.keys(DEATH_KIT).forEach(function (k) { S.inv[k] = DEATH_KIT[k]; });
+    Object.keys(DEATH_AMMO).forEach(function (w) {
+      var total = DEATH_AMMO[w], inGun = S.weapons.indexOf(w) >= 0 ? Math.min(WP[w].mag, total) : 0;
+      S.loaded[w] = inGun; S.inv[WP[w].ammo] = total - inGun;
+    });
+    S.flags.died = false;
+  }
+  function markDeath() { S.flags.died = true; game.save(); }
+
   /* ---------- بدء / تحميل ---------- */
   game.start = function (isNew, atCheckpoint) {
     var saved = isNew ? null : LH.loadJSON('lh_save', null);
     S = saved ? migrate(saved) : freshState();
     if (isNew) S = freshState();
     bindLv(); LH.setLevel(S.level);
+    var revived = !isNew && (atCheckpoint || !!S.flags.died);
+    if (revived) { atCheckpoint = true; applyDeathReset(); }
     var x = atCheckpoint ? S.ckx : (S.px || L.spawn);
     if (atCheckpoint) S.hp = Math.max(S.hp, 60);
     S.st = 100;
     game.won = false; game.leaving = false; game.deadShown = false; game.dead = false; game.deadT = 0;
     loadWorld(x);
+    if (revived) { P.inv = 2.5; game.save(); }   // حماية قصيرة حتى لا يهاجمك زومبي فور الرجوع
+    // من قتل سجّان القبو قبل هذا التحديث يحصل على السيف
+    if (L.id === 'school' && S.killed.boss) giveVenomSword();
     if (isNew) { P.x = L.spawn; S.ckx = L.spawn; P.wake = 3.2; LH.ui.say('...', 800); game.save(); }
     LH.audio.setAmbience(L.ambience);
     LH.ui.updateHud(true);
@@ -207,6 +227,12 @@
       S.loaded[w] += take; S.inv[def.ammo] -= take;
     }
   }
+  function giveVenomSword() {
+    if (S.weapons.indexOf('vsword') >= 0) return false;
+    S.dur.vsword = WP.vsword.dur; addWeapon('vsword');
+    toast('⚔️ حصلت على: السيف المسموم');
+    return true;
+  }
   function give(g, silent) {
     var msgs = [];
     Object.keys(g).forEach(function (k) {
@@ -281,7 +307,8 @@
       if (L.bossDrop) { S.inv[L.bossDrop] = 1; toast('+ ' + LH.ITEMS[L.bossDrop].name); }
       game.doors.forEach(function (d) { if (d.need === 'boss') { d.state = 'open'; LH.audio.door(); } });
       unlockAch('boss'); LH.cam.shake = 16; hitstop(0.14); slowmo(1.1, 0.22);
-      LH.ui.say(L.bossSay || 'سقط الوحش... والصمت يعود.', 4000);
+      var gotSword = e.type === 'warden' && giveVenomSword();
+      LH.ui.say(gotSword ? 'سقط سجّان القبو... وترك مفتاح القبو وسيفاً يقطر سمّاً!' : (L.bossSay || 'سقط الوحش... والصمت يعود.'), 4500);
       LH.audio.pickup();
     }
     game.save();
@@ -306,11 +333,18 @@
           d2 = e.def.heavy ? dmg * 4 : 999; silent = true;
           S.stats.stealth++; unlockAch('stealth');
         }
+        if (def.poison) e.poison = def.poison.t;
         hurtEnemy(e, d2, { kb: P.face * 14, dir: P.face, melee: true });
         hit = true; if (silent) blood(e.x, e.y - 40, P.face, 8);
       }
     });
     if (hit) { LH.audio.hit(); LH.cam.shake = Math.max(LH.cam.shake, 3); hitstop(0.045); P.hitAnim = 0.12; }
+    // المتانة تنقص فقط عند إصابة عدو
+    if (hit && def.dur) {
+      S.dur[w] = Math.max(0, S.dur[w] - 1);
+      if (S.dur[w] === 10) toast('⚠️ ' + def.name + ': بقيت 10 ضربات');
+      if (S.dur[w] === 0) { S.wep = 'knife'; toast('💔 ' + def.name + ' تضرّر ويحتاج تصليحاً'); game.save(); }
+    }
   }
 
   function ignitedByShot(x, ytop, range) {
@@ -366,6 +400,7 @@
     P.idleT = 0;
     if (def.thrown) { throwItem(w); return; }
     if (def.melee) {
+      if (def.dur && S.dur[w] <= 0) { LH.audio.empty(); P.cd = 0.4; toast('السيف متضرّر — أدوات التصليح في التحديث القادم'); return; }
       P.cd = def.cd; P.swing = def.cd < 0.4 ? 0.22 : 0.3; P.swingDur = P.swing; P.swingHit = false;
       S.st = Math.max(0, S.st - def.stam);
       LH.audio.swing(); emitNoise(P.x, def.noise);
@@ -459,6 +494,7 @@
     game.dead = true; game.deadT = 0; P.busy = 0;
     LH.audio.hurt(); LH.audio.setTension(0); slowmo(0.9, 0.3);
     LH.meta.deaths = (LH.meta.deaths || 0) + 1; saveMeta();
+    markDeath();
   }
   game.respawn = function () { game.start(false, true); };
 
@@ -476,6 +512,12 @@
     if (e.rage > 0) e.rage -= dt;
     if (e.dead) { e.deadT += dt; return; }
     var def = e.def;
+    if (e.poison > 0) {
+      var ven = WP.vsword.poison;
+      e.poison -= dt; e.hp -= ven.dps * dt * (def.boss ? 0.5 : 1);
+      if (Math.random() < dt * 9) game.parts.push({ k: 'poison', x: e.x + LH.rand(-10, 10), y: e.y - LH.rand(10, def.h), vx: LH.rand(-12, 12), vy: LH.rand(-45, -15), life: 0.7, max: 0.7, s: LH.rand(2, 4) });
+      if (e.hp <= 0) { killEnemy(e, { dir: 1 }); return; }
+    }
     if (!e.awake) {
       var arena = L.arena ? L.arena[0] + 200 : 0;
       if (P.x > arena && Math.abs(P.x - e.x) < 650) wakeBoss(e); else return;
@@ -874,7 +916,7 @@
     S.flags.drive = true; game.save(); LH.ui.driveMode(true);
     LH.drive.begin({
       onWin: function () { S.flags.drive = false; LH.ui.driveMode(false); game.finishLevel(); },
-      onFail: function () { LH.ui.driveMode(false); LH.ui.gameOver(); }
+      onFail: function () { LH.ui.driveMode(false); markDeath(); LH.ui.gameOver(); }
     });
   };
   game.finishLevel = function () {

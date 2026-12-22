@@ -230,7 +230,8 @@
     setW('st-fill', s.st); setW('bt-fill', s.battery);
     var mode = { auto: 'A', on: 'ON', off: '—' }[s.flashMode] || ''; setTxt('bt-num', mode);
     var wt = d.icon + ' ' + d.name;
-    if (!d.melee && !d.thrown) wt += '  ' + s.loaded[w] + ' / ' + s.inv[d.ammo];
+    if (d.dur) wt += '  ' + (s.dur[w] > 0 ? s.dur[w] + ' / ' + d.dur : '(متضرّر)');
+    else if (!d.melee && !d.thrown) wt += '  ' + s.loaded[w] + ' / ' + s.inv[d.ammo];
     else if (d.thrown) wt += '  ×' + s.inv[d.item];
     setTxt('hud-weapon', wt);
     setTxt('hud-day', 'اليوم ' + (s.day || 47) + '  ·  ⚙ ' + s.inv.scrap);
@@ -368,7 +369,7 @@
     if (inv.tab === 'items') {
       Object.keys(I).forEach(function (k) { if (k !== 'scrap' && s.inv[k] > 0) out.push({ t: 'item', id: k, q: s.inv[k], ic: I[k].icon }); });
     } else if (inv.tab === 'weapons') {
-      LH.game.weaponList().forEach(function (w) { var d = W[w]; out.push({ t: 'wep', id: w, q: d.thrown ? s.inv[d.item] : (d.melee ? 0 : s.inv[d.ammo]), ic: d.icon, eq: LH.game.curWeapon() === w }); });
+      LH.game.weaponList().forEach(function (w) { var d = W[w]; out.push({ t: 'wep', id: w, q: d.thrown ? s.inv[d.item] : (d.dur ? s.dur[w] : (d.melee ? 0 : s.inv[d.ammo])), ic: d.icon, eq: LH.game.curWeapon() === w }); });
     } else {
       Object.keys(LH.NOTES).forEach(function (k) { if (LH.meta.notes[k]) out.push({ t: 'note', id: k, q: 0, ic: '📄' }); });
     }
@@ -417,6 +418,7 @@
       var d = it;
       desc = d.melee ? 'سلاح أبيض — ' + (d.stealth ? 'اغتيال صامت من الخلف، هادئ جداً.' : 'يصدر ضجيجاً متوسطاً.') : (d.thrown ? 'سلاح رمي.' : 'ذخيرة في الخزنة: ' + s.loaded[e.id] + ' / ' + d.mag + ' — الاحتياطي: ' + s.inv[d.ammo]);
     }
+    if (d && d.dur) desc = 'غنيمة سجّان القبو. ضرر ' + d.dmg + ' (الخنجر 20)، مدى طويل، وسمّ ينهش العدو ' + d.poison.t + ' ثوانٍ. المتانة: ' + s.dur[e.id] + ' / ' + d.dur + (s.dur[e.id] > 0 ? '' : ' — متضرّر، أدوات التصليح قادمة في تحديث لاحق.');
     $('inv-desc').textContent = desc;
     function act(txt, fn, cls) { var b = document.createElement('button'); b.className = 'btn small ' + (cls || ''); b.textContent = txt; b.onclick = function () { click(); fn(); }; acts.appendChild(b); }
     if (e.t === 'wep') act(e.eq ? 'مجهّز ✓' : 'تجهيز', function () { LH.game.equip(e.id); renderInv(); ui.updateHud(true); });

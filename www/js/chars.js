@@ -56,6 +56,15 @@
         c.fillStyle = '#c9ced2'; c.beginPath(); c.moveTo(5, -2.4); c.lineTo(20, -0.4); c.lineTo(5, 2.4); c.closePath(); c.fill();
         c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(6, -1.5, 11, 0.9);
         break;
+      case 'vsword':
+        c.fillStyle = '#1d1410'; c.fillRect(-7, -1.9, 10, 3.8);
+        c.fillStyle = '#7a6a2a'; c.fillRect(-9, -2.4, 3, 4.8);
+        c.fillStyle = '#3b4a2c'; c.beginPath(); c.moveTo(3, -7); c.lineTo(7, -3); c.lineTo(7, 3); c.lineTo(3, 7); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(90,255,90,0.25)'; c.beginPath(); c.ellipse(23, 0, 21, 6.5, 0, 0, 7); c.fill();
+        c.fillStyle = '#8fa39a'; c.beginPath(); c.moveTo(7, -3); c.lineTo(35, -2.6); c.lineTo(43, 0); c.lineTo(35, 2.6); c.lineTo(7, 3); c.closePath(); c.fill();
+        c.fillStyle = '#4ee04e'; c.fillRect(8, -0.7, 27, 1.4);
+        c.beginPath(); c.arc(30, 4.5 + (Date.now() % 900) / 150, 1.4, 0, 7); c.fill();
+        break;
       case 'pipe':
         c.fillStyle = '#5d6468'; c.fillRect(-8, -2.4, 40, 4.8);
         c.fillStyle = '#9aa1a6'; c.fillRect(-8, -2.4, 40, 1.5);
@@ -254,8 +263,8 @@
       var ang = Math.atan2(hn[1] - nearK[1], hn[0] - nearK[0]);
       if (o.weapon === 'pistol' || o.weapon === 'shotgun') ang = -(o.recoil ? 0.12 : 0.02);
       if ((o.weapon === 'bottle' || o.weapon === 'molotov') && o.throwP == null) ang = -0.6;
-      if (o.swingP != null && o.swingP >= 0 && (o.weapon === 'knife' || o.weapon === 'pipe')) {
-        c.strokeStyle = 'rgba(235,240,245,0.28)'; c.lineWidth = 3; c.beginPath(); c.arc(S.x, S.y + 3, 26, -2.5, -2.5 + (o.swingP * o.swingP * (3 - 2 * o.swingP)) * 3.3); c.stroke();
+      if (o.swingP != null && o.swingP >= 0 && (o.weapon === 'knife' || o.weapon === 'pipe' || o.weapon === 'vsword')) {
+        c.strokeStyle = o.weapon === 'vsword' ? 'rgba(110,255,110,0.45)' : 'rgba(235,240,245,0.28)'; c.lineWidth = 3; c.beginPath(); c.arc(S.x, S.y + 3, 26, -2.5, -2.5 + (o.swingP * o.swingP * (3 - 2 * o.swingP)) * 3.3); c.stroke();
       }
       weapon(c, o.weapon, hn[0], hn[1], ang, o);
     } else if (o.hold) {

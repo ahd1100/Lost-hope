@@ -12,12 +12,13 @@
   LH.WEAPONS = {
     knife:   { name: 'الخنجر',       icon: '🗡️', melee: true, dmg: 20, range: 52, cd: 0.32, noise: 35,  stam: 5,  stealth: true },
     pipe:    { name: 'أنبوب حديدي',  icon: '🔧', melee: true, dmg: 32, range: 68, cd: 0.62, noise: 150, stam: 11 },
+    vsword:  { name: 'السيف المسموم', icon: '⚔️', melee: true, dmg: 60, range: 76, cd: 0.46, noise: 80,  stam: 9,  dur: 40, poison: { dps: 9, t: 5 } },
     pistol:  { name: 'مسدس',         icon: '🔫', melee: false, dmg: 34, range: 720, cd: 0.38, noise: 720, mag: 8, reload: 1.2, ammo: 'pistolAmmo' },
     shotgun: { name: 'شوتغن',        icon: '💥', melee: false, dmg: 14, range: 290, cd: 0.95, noise: 950, mag: 2, reload: 1.7, ammo: 'shells', pellets: 6 },
     bottle:  { name: 'زجاجة تشتيت',  icon: '🍾', thrown: true, item: 'bottle' },
     molotov: { name: 'زجاجة حارقة',  icon: '🔥', thrown: true, item: 'molotov' }
   };
-  LH.WEAPON_ORDER = ['knife', 'pipe', 'pistol', 'shotgun', 'bottle', 'molotov'];
+  LH.WEAPON_ORDER = ['knife', 'pipe', 'vsword', 'pistol', 'shotgun', 'bottle', 'molotov'];
 
   /* ---------- العناصر (الشنطة) ----------
      price = سعر الشراء من التاجر؛ pack = الكمية في العبوة؛ البيع بنصف السعر */
