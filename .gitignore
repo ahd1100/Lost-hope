@@ -6,3 +6,4 @@ android/local.properties
 .idea/
 node_modules/
 dist/
+*.keystore

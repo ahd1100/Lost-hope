@@ -14,6 +14,19 @@ android {
         versionName "0.5.0"
     }
 
+    // مفتاح التوقيع الثابت يأتي من GitHub Secrets ولا يُحفظ في المستودع
+    def keyPath = System.getenv('KEYSTORE_PATH')
+    if (keyPath) {
+        signingConfigs {
+            debug {
+                storeFile file(keyPath)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'lasthope'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
