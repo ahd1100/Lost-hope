@@ -65,17 +65,10 @@
   game.killed = function (id) { return !!S.killed[id]; };
   game.doorState = function (id) { for (var i = 0; i < game.doors.length; i++) if (game.doors[i].id === id) return game.doors[i].state; return null; };
 
-  /* ---------- بعد الموت: الزومبي يرجعون والشنطة تتجدد ---------- */
-  var DEATH_KIT = { medkit: 4, bandage: 2, battery: 1, bottle: 5, molotov: 1, syringe: 1, rag: 1, alcohol: 1 };
-  var DEATH_AMMO = { pistol: 15, shotgun: 12 };
+  /* ---------- بعد الموت: الزومبي يرجعون، والشنطة تبقى كما هي ---------- */
   function applyDeathReset() {
     // الوحوش الرئيسية المهزومة تبقى ميتة (مفاتيحها أُخذت)
     Object.keys(S.killed).forEach(function (id) { if (id !== 'boss') delete S.killed[id]; });
-    Object.keys(DEATH_KIT).forEach(function (k) { S.inv[k] = DEATH_KIT[k]; });
-    Object.keys(DEATH_AMMO).forEach(function (w) {
-      var total = DEATH_AMMO[w], inGun = S.weapons.indexOf(w) >= 0 ? Math.min(WP[w].mag, total) : 0;
-      S.loaded[w] = inGun; S.inv[WP[w].ammo] = total - inGun;
-    });
     S.flags.died = false;
   }
   function markDeath() { S.flags.died = true; game.save(); }

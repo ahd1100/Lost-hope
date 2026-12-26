@@ -8,7 +8,7 @@
   var $ = LH.$;
   var ui = LH.ui = {};
   var OVERLAYS = ['note', 'dialog', 'shop', 'inventory', 'pause', 'settings', 'collection', 'confirm', 'wires'];
-  var cache = {}, lastMM = 0, subT = null, saveT = null, settingsFrom = 'menu', noteFrom = null, tvTimer = null, ecgTimer = null;
+  var cache = {}, lastMM = 0, subT = null, saveT = null, settingsFrom = 'menu', noteFrom = null, ecgTimer = null;
 
   function show(id) { $(id).classList.remove('hidden'); }
   function hide(id) { $(id).classList.add('hidden'); }
@@ -17,6 +17,21 @@
   function click() { LH.audio.click(); }
   function anyOverlay() { return OVERLAYS.some(function (o) { return !$(o).classList.contains('hidden'); }); }
   function S() { return LH.game.S(); }
+
+  /* رسوم الذخيرة: طلقات مسدس نحاسية وخراطيش شوتغن */
+  function bullet(x) {
+    return '<g transform="translate(' + x + ' 0)"><path d="M0 14 C0 6 3 3 5 2 C7 3 10 6 10 14 Z" fill="#c8753c"/><path d="M2.5 12 C2.5 8 3.5 6 4.5 5" stroke="#f0b98a" stroke-width="1.3" fill="none"/>' +
+      '<rect x="0" y="14" width="10" height="20" fill="#d9a93f"/><rect x="2" y="14" width="2.4" height="20" fill="#f6dc8c"/><rect x="0" y="34" width="10" height="2" fill="#8a6a1f"/><rect x="-.6" y="36" width="11.2" height="3" rx="1" fill="#c8982f"/></g>';
+  }
+  function shell(x) {
+    return '<g transform="translate(' + x + ' 0)"><path d="M0 5 Q0 2 3 2 H11 Q14 2 14 5 V27 H0 Z" fill="#b8231c"/><rect x="2.5" y="4" width="2.6" height="23" fill="#e8604f"/>' +
+      '<path d="M3.5 2 V6 M7 2 V7 M10.5 2 V6" stroke="#6e100c" stroke-width="1"/><rect x="0" y="27" width="14" height="10" fill="#d9a93f"/><rect x="2.5" y="27" width="2.6" height="10" fill="#f6dc8c"/><rect x="-.8" y="36" width="15.6" height="3.5" rx="1" fill="#b98a27"/></g>';
+  }
+  var ART = {
+    pistolAmmo: '<svg class="ammo-ic" viewBox="0 0 40 40" aria-hidden="true">' + bullet(2) + bullet(15) + bullet(28) + '</svg>',
+    shells: '<svg class="ammo-ic" viewBox="0 0 40 41" aria-hidden="true">' + shell(4) + shell(22) + '</svg>'
+  };
+  function setIcon(el, id, ic) { if (ART[id]) el.innerHTML = ART[id]; else el.textContent = ic; }
 
   /* ---------- الإعدادات ---------- */
   ui.applySettings = function () {
@@ -33,8 +48,8 @@
     ['bold 20px Cairo', '400 20px Cairo', '700 20px "Reem Kufi"', '400 20px Amiri', '400 20px "Aref Ruqaa"', '400 20px "Special Elite"'].forEach(function (f) { try { document.fonts.load(f, 'أبجد abc'); } catch (e) {} });
     var mb = document.querySelectorAll('.mbtn');
     Array.prototype.forEach.call(mb, function (b) { b.addEventListener('pointerenter', function () { LH.audio.menuHover(); }); });
-    $('m-new').onclick = function () { LH.audio.init(); LH.audio.menuSelect(); ui.newGame(); };
-    $('m-continue').onclick = function () { LH.audio.init(); LH.audio.menuSelect(); ui.startGame(false); };
+    $('m-new').onclick = function () { LH.audio.init(); click(); ui.newGame(); };
+    $('m-continue').onclick = function () { LH.audio.init(); click(); leaveMenu(function () { ui.startGame(false); }); };
     $('m-settings').onclick = function () { LH.audio.init(); click(); openSettings('menu'); };
     $('m-collection').onclick = function () { LH.audio.init(); click(); ui.collection(); };
     $('m-exit').onclick = function () { click(); if (window.AndroidBridge && AndroidBridge.exitApp) AndroidBridge.exitApp(); else try { window.close(); } catch (e) {} };
@@ -77,7 +92,6 @@
       if ((e.code === 'KeyI' || e.code === 'Tab') && !$('inventory').classList.contains('hidden')) { e.preventDefault(); ui.closeInventory(); }
       if (e.code === 'Escape' && !$('inventory').classList.contains('hidden')) ui.closeInventory();
     });
-    drawTvOnce();
   };
 
   /* ---------- القائمة ---------- */
@@ -85,9 +99,9 @@
   ui.toMenu = function () {
     if (LH.drive && LH.drive.active) LH.drive.stop(); ui.driveMode(false);
     LH.scene = 'menu'; LH.paused = false; LH.input.clear();
-    hide('hud'); hide('touch'); hide('gameover'); hide('end'); hide('story'); hide('tv');
+    hide('hud'); hide('touch'); hide('gameover'); hide('end'); hide('story');
     OVERLAYS.forEach(hide);
-    $('menu').classList.remove('tvoff'); show('menu');
+    show('menu');
     LH.audio.setTension(0); LH.audio.setAmbience('indoor'); LH.audio.setZone('room'); LH.audio.staticOn(false);
     ui.refreshMenu();
     var pr = LH.loadJSON('lh_profile', null); $('who').textContent = pr && pr.name ? 'اللاعب: ' + pr.name : '';
@@ -99,9 +113,10 @@
     var prof = LH.loadJSON('lh_profile', null);
     var finish = function () { ui.toMenu(); };
     setTimeout(function () {
+      LH.loading.show(function () {
+        if (prof && prof.name) finish(); else show('login');
+      });
       hide('splash');
-      if (prof && prof.name) { finish(); return; }
-      show('login');
     }, 4000);
     var done = function (p) { LH.saveJSON('lh_profile', p); hide('login'); LH.audio.init(); finish(); };
     $('lg-google').onclick = function () { LH.audio.init(); click(); $('lg-note').textContent = 'الدخول بـ Google يحتاج اتصالاً بالإنترنت وسيتوفر في تحديث قادم. تابع كضيف أو أنشئ حساباً محلياً.'; };
@@ -151,18 +166,34 @@
       if (on) { DRV_ORIG[k] = DRV_ORIG[k] || b.textContent; b.textContent = DRV_LBL[k]; } else if (DRV_ORIG[k]) b.textContent = DRV_ORIG[k];
     });
   };
+  /* انتقال هادئ: تعتيم بطيء ثم شاشة التحميل */
+  ui.calmTransition = function (cb) {
+    var f = $('fade'); LH.audio.init(); LH.audio.calmStart();
+    f.classList.add('slow', 'on');
+    setTimeout(function () {
+      LH.loading.show(cb);
+      hide('menu');
+      f.classList.remove('on');
+      setTimeout(function () { f.classList.remove('slow'); }, 1600);
+    }, 1600);
+  };
+  var leaving = false;
+  function leaveMenu(cb) {
+    if (leaving) return;
+    leaving = true;
+    ui.calmTransition(function () { leaving = false; cb(); });
+  }
   ui.newGame = function () {
     var go = function () {
-      LH.game.deleteSave();
-      ui.tvTransition(function () {
+      leaveMenu(function () {
+        LH.game.deleteSave();
         LH.story.intro(function () { ui.startGame(true); });
-        var s = $('story'); s.classList.add('tvon'); setTimeout(function () { s.classList.remove('tvon'); }, 700);
       });
     };
     if (LH.game.hasSave()) confirmBox('بدء لعبة جديدة سيحذف تقدمك المحفوظ. متابعة؟', go); else go();
   };
   ui.startGame = function (isNew, atCheckpoint) {
-    hide('menu'); hide('gameover'); hide('end'); hide('story'); hide('tv');
+    hide('menu'); hide('gameover'); hide('end'); hide('story');
     OVERLAYS.forEach(hide);
     LH.scene = 'play'; LH.paused = false;
     show('hud'); show('touch'); $('touch').classList.remove('editing');
@@ -170,25 +201,6 @@
     cache = {};
     LH.game.start(isNew, atCheckpoint);
     LH.audio.init();
-  };
-
-  /* ---------- تأثير التلفاز ---------- */
-  var tvc, tvx, tvImg;
-  function drawTvOnce() { tvc = $('tv-cv'); tvx = tvc.getContext('2d'); tvImg = tvx.createImageData(192, 108); }
-  function tvNoise() {
-    var d = tvImg.data;
-    for (var i = 0; i < d.length; i += 4) { var v = Math.random() * 255 | 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
-    tvx.putImageData(tvImg, 0, 0);
-  }
-  ui.tvTransition = function (cb) {
-    LH.audio.init(); LH.audio.tvOff();
-    $('menu').classList.add('tvoff');
-    setTimeout(function () {
-      hide('menu'); $('menu').classList.remove('tvoff');
-      show('tv'); tvNoise(); LH.audio.tvOn();
-      clearInterval(tvTimer); tvTimer = setInterval(tvNoise, 50);
-      setTimeout(function () { clearInterval(tvTimer); hide('tv'); cb(); }, 900);
-    }, 650);
   };
 
   /* ---------- مؤثرات HUD ---------- */
@@ -339,19 +351,19 @@
     $('shop-scrap').textContent = s.inv.scrap; buy.innerHTML = ''; sell.innerHTML = '';
     Object.keys(I).forEach(function (k) {
       var it = I[k]; if (!it.price) return;
-      var r = row(it, k + (it.pack > 1 ? ' ×' + it.pack : ''), it.price, 'شراء', s.inv.scrap >= it.price, function () { if (LH.game.buy(k)) { LH.audio.buy(); renderShop(); } else LH.audio.deny(); });
+      var r = row(k, it, k + (it.pack > 1 ? ' ×' + it.pack : ''), it.price, 'شراء', s.inv.scrap >= it.price, function () { if (LH.game.buy(k)) { LH.audio.buy(); renderShop(); } else LH.audio.deny(); });
       buy.appendChild(r);
       if (!it.nosell && !it.key && s.inv[k] >= it.pack) {
         var half = Math.max(1, Math.floor(it.price / 2));
-        sell.appendChild(row(it, '×' + s.inv[k], half, 'بيع', true, function () { if (LH.game.sell(k)) { LH.audio.sell(); renderShop(); } }));
+        sell.appendChild(row(k, it, '×' + s.inv[k], half, 'بيع', true, function () { if (LH.game.sell(k)) { LH.audio.sell(); renderShop(); } }));
       }
     });
     if (!sell.children.length) sell.innerHTML = '<div class="story" style="font-size:14px">لا تملك ما يُباع.</div>';
     ui.updateHud(true);
   }
-  function row(it, sub, price, label, ok, fn) {
+  function row(k, it, sub, price, label, ok, fn) {
     var d = document.createElement('div'); d.className = 'srow' + (ok ? '' : ' off');
-    d.innerHTML = '<span class="ic">' + it.icon + '</span><span class="nm">' + it.name + '<small></small></span><span class="pr">' + price + ' ⚙</span>';
+    d.innerHTML = '<span class="ic">' + (ART[k] || it.icon) + '</span><span class="nm">' + it.name + '<small></small></span><span class="pr">' + price + ' ⚙</span>';
     d.querySelector('small').textContent = sub.replace(/^[a-zA-Z]+/, '');
     var b = document.createElement('button'); b.className = 'btn small'; b.textContent = label; if (!ok) b.disabled = true; b.onclick = fn; d.appendChild(b);
     return d;
@@ -383,7 +395,7 @@
     for (var i = 0; i < total; i++) {
       var e = list[i], d = document.createElement('div'); d.className = 'slot' + (e ? '' : ' empty');
       if (e) {
-        d.textContent = e.ic;
+        setIcon(d, e.id, e.ic);
         if (e.q > 0) { var q = document.createElement('span'); q.className = 'q'; q.textContent = e.q; d.appendChild(q); }
         if (e.eq) { var m = document.createElement('span'); m.className = 'e'; m.textContent = 'مجهّز'; d.appendChild(m); }
         if (inv.sel && inv.sel.id === e.id && inv.sel.t === e.t) d.classList.add('on');
@@ -412,7 +424,7 @@
     var e = inv.sel, acts = $('inv-acts'); acts.innerHTML = '';
     if (!e) { $('inv-big').textContent = '🎒'; $('inv-name').textContent = 'اختر غرضاً'; $('inv-desc').textContent = 'اضغط على أي غرض لرؤية تفاصيله واستخدامه.'; return; }
     var s = S(), it = e.t === 'wep' ? LH.WEAPONS[e.id] : (e.t === 'note' ? { name: LH.NOTES[e.id].title, icon: '📄', desc: 'ورقة وجدتها.' } : LH.ITEMS[e.id]);
-    $('inv-big').textContent = it.icon; $('inv-name').textContent = it.name;
+    setIcon($('inv-big'), e.id, it.icon); $('inv-name').textContent = it.name;
     var desc = it.desc || '';
     if (e.t === 'wep') {
       var d = it;

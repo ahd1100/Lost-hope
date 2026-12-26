@@ -285,18 +285,12 @@
       tone(f, 1.0, 'sine', 0.07, 0, i * 0.42, true); tone(f * 2.01, 0.5, 'sine', 0.025, 0, i * 0.42, true);
     }
   };
-  /* انتقال التلفاز: إغلاق ثم فتح */
-  A.tvOff = function () {
-    noise(0.5, 0.35, 'highpass', 1500, 9000); tone(15000 > 8000 ? 7800 : 7800, 0.55, 'sine', 0.05, 90);
-    tone(60, 0.5, 'sine', 0.3, 20); noise(0.18, 0.4, 'bandpass', 4000, 800, 0.35);
+  /* بداية هادئة: نغمات ناعمة بطيئة فوق همهمة منخفضة */
+  A.calmStart = function () {
+    tone(55, 3.2, 'sine', 0.1, 50, 0, true);
+    [330, 392, 494].forEach(function (f, i) { tone(f, 2.2, 'sine', 0.045, 0, 0.25 + i * 0.55, true); });
   };
-  A.tvOn = function () {
-    tone(120, 0.35, 'sawtooth', 0.14, 60); noise(0.9, 0.3, 'bandpass', 3000, 6000); tone(7800, 0.5, 'sine', 0.035, 7800, 0.05);
-    tone(40, 0.4, 'sine', 0.3, 80); for (var i = 0; i < 6; i++) noise(0.06, 0.14, 'highpass', 2500, 5000, 0.25 + i * 0.11);
-  };
-  A.tvStatic = function (d) { noise(d || 0.6, 0.28, 'highpass', 1000, 6000); };
   A.menuHover = function () { tone(300, 0.05, 'triangle', 0.05); };
-  A.menuSelect = function () { tone(180, 0.18, 'sawtooth', 0.12, 90); noise(0.12, 0.12, 'lowpass', 900, 200); };
   A.radioBeep = function () { tone(1000, 0.08, 'sine', 0.08); tone(1000, 0.08, 'sine', 0.08, 0, 0.14); };
   A.typeTick = function () { tone(1800 + Math.random() * 300, 0.012, 'square', 0.015); };
   A.sigh = function () { voice(190, 0.9, 0.05, 110, { f1: 500, f2: 900, noise: 1.2, rev: true }); };

@@ -83,16 +83,27 @@
   <div id="login" class="hidden">
     <div class="lg-bg"></div>
     <div class="lg-box">
+      <h2 class="lg-title">أهلاً بك</h2>
+      <p class="lg-sub">اختر طريقة الدخول</p>
       <button class="lgbtn" id="lg-google"><b>G</b><span>المتابعة باستخدام Google</span></button>
-      <button class="lgbtn" id="lg-guest"><b>👤</b><span>المتابعة كضيف</span></button>
       <button class="lgbtn" id="lg-create"><b>＋</b><span>إنشاء حساب</span></button>
       <div id="lg-form" class="hidden"><input id="lg-name" maxlength="16" placeholder="اسم اللاعب" autocomplete="off"><button class="lgbtn ok" id="lg-ok"><span>تأكيد</span></button></div>
+      <div class="lg-or"><span>أو</span></div>
+      <button class="lgbtn ghost" id="lg-guest"><span>المتابعة كضيف</span></button>
       <div id="lg-note"></div>
     </div>
   </div>
 
-  <!-- ===== تأثير التلفاز ===== -->
-  <div id="tv" class="hidden"><canvas id="tv-cv" width="192" height="108"></canvas><div class="tv-roll"></div></div>
+  <!-- ===== شاشة التحميل ===== -->
+  <div id="loading" class="hidden">
+    <div id="ld-a" class="ld-bg"></div><div id="ld-b" class="ld-bg"></div>
+    <div class="ld-shade"></div>
+    <div class="ld-box">
+      <div class="ld-title">جارٍ التحميل</div>
+      <div id="ld-tip"></div>
+      <div class="ld-bar"><div id="ld-fill"></div></div>
+    </div>
+  </div>
 
   <div id="settings" class="screen panelwrap hidden">
     <div class="panel">
@@ -252,7 +263,9 @@
 <script src="js/chars.js"></script>
 <script src="js/render.js"></script>
 <script src="js/drive.js"></script>
+<script src="js/scenes.js"></script>
 <script src="js/story.js"></script>
+<script src="js/loading.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>

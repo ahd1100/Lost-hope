@@ -69,7 +69,7 @@
     var el = $('story-text'); el.textContent = ''; el.className = 'k-' + st.kind; $('story-hint').style.opacity = 0;
     if (p.scene) st.scene = p.scene;
     if (p.sfx) fx(p.sfx);
-    if (st.kind === 'radio') { LH.audio.radioBeep(); LH.audio.staticOn(true, 0.07); } else LH.audio.staticOn(false);
+    if (st.kind === 'radio') { LH.audio.radioBeep(); LH.audio.staticOn(true, 0.025); } else LH.audio.staticOn(false);
     if (p.fn) p.fn();
   }
   function fx(k) {
@@ -111,9 +111,8 @@
   S.intro = function (cb) {
     var I = LH.STORY.intro, pages = [];
     I.radio.forEach(function (t, i) { pages.push({ text: t, kind: 'radio', scene: 'radio' }); });
-    pages[0].sfx = 'static';
     I.narr.forEach(function (t, i) { pages.push({ text: t, kind: 'narr', scene: 'city', sfx: ['gust', null, 'moan', 'sigh'][i] || null }); });
-    S.run(pages, { titleText: 'RAVEN CITY — اليوم 47', mode: 'intro', holdPause: true, startFn: function () { LH.audio.init(); LH.audio.staticOn(true, 0.08); } }, cb);
+    S.run(pages, { titleText: 'RAVEN CITY — اليوم 47', mode: 'intro', holdPause: true, startFn: function () { LH.audio.init(); LH.audio.staticOn(true, 0.025); } }, cb);
   };
   /* مشهد البوابة بين المراحل */
   S.play = function (tr, cb) {
@@ -148,10 +147,10 @@
       if (st.wait > hold) { nextPage(); }
     }
     if (st && st.opts.mode === 'walk' && !st.finishing) {
-      var wp = LH.clamp((st.all - 1.0) / 3.8, 0, 1);
+      var wp = LH.clamp((st.all - 0.8) / 5, 0, 1);
       if (wp > 0 && wp < 1 && (st.stepT = (st.stepT || 0) - dt) <= 0) { st.stepT = 0.46; LH.audio.step(false); }
       if (wp > 0.86 && !st.gateSound) { st.gateSound = true; LH.audio.gate(); }
-      if (st.all > 5.6) endSequence();
+      if (st.all > 7) endSequence();
     }
     if (st && st.openT > 0) {
       st.openT += dt;
@@ -172,6 +171,7 @@
     var key = st.scene || 'city', t = st.all;
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (key.indexOf('mem_') === 0) drawMemory(key.slice(4), t);
+    else if (st.opts.mode === 'walk') LH.scenes.draw(c, W, H, key, t);
     else drawScene(SCENES[key] || SCENES.city, key, t);
     /* حبيبات وتعتيم */
     c.save(); c.globalAlpha = 0.9; c.translate(Math.random() * 96 | 0, Math.random() * 96 | 0); c.fillStyle = grain; c.fillRect(-96, -96, W + 96, H + 96); c.restore();
@@ -231,7 +231,6 @@
     }
     /* البرق */
     if (d.rain && Math.sin(t * 0.37) * Math.sin(t * 1.9) > 0.93) { c.fillStyle = 'rgba(190,205,255,0.12)'; c.fillRect(0, 0, W, H); }
-    if (st.opts.mode === 'walk') { drawWalk(t, d); vignette(0.7); return; }
     var open = st.openT > 0 && st.opts.gateOpen ? Math.min(1, st.openT / 3.2) : 0;
     /* الإطار الأمامي (بوابة/سياج/باب) */
     if (d.frame === 'gate') drawGate(t, open);
@@ -240,24 +239,6 @@
     /* آدم من الخلف */
     if (d.frame !== 'none') drawAdamBack(t, d, open);
     vignette(0.78);
-  }
-
-  /* آدم يمشي جانبياً (2D) ويدخل من البوابة */
-  function drawWalk(t, d) {
-    var gy = H * 0.84, gx = W * 0.74, wp = LH.clamp((t - 1.0) / 3.8, 0, 1), e = wp * wp * (3 - 2 * wp) * 0.4 + wp * 0.6;
-    /* إطار البوابة/الباب من الجانب */
-    c.fillStyle = '#050608'; c.fillRect(gx - 22, H * 0.18, 20, gy - H * 0.18); c.fillRect(gx + 150, H * 0.18, 20, gy - H * 0.18); c.fillRect(gx - 22, H * 0.18, 192, 16);
-    var lit = d.glow || '120,200,255';
-    var bg = c.createLinearGradient(0, H * 0.2, 0, gy); bg.addColorStop(0, 'rgba(' + lit + ',0.04)'); bg.addColorStop(1, 'rgba(' + lit + ',0.22)'); c.fillStyle = bg; c.fillRect(gx - 2, H * 0.18 + 16, 152, gy - H * 0.18 - 16);
-    c.fillStyle = 'rgba(5,6,8,0.9)'; for (var b = 0; b < 6 && d.frame !== 'door'; b++) c.fillRect(gx + 8 + b * 26, H * 0.18 + 16, 5, gy - H * 0.18 - 16);
-    var x = W * 0.1 + (gx + 70 - W * 0.1) * e, alpha = wp > 0.82 ? Math.max(0, 1 - (wp - 0.82) / 0.18) : 1;
-    var open = wp > 0.55;
-    c.save(); c.globalAlpha = alpha;
-    LH.chars.rig(c, x, gy, { style: 'adam', pal: LH.chars.PAL_ADAM, face: 1, t: t, phase: t * 5.2, speed: wp > 0 && wp < 1 ? 0.55 : 0, arms: 'idle', kneePads: true, scale: 2.1 });
-    c.restore();
-    if (open) { c.fillStyle = 'rgba(0,0,0,0.0)'; }
-    /* ضوء أمامي على الأرض */
-    glow(gx + 70, gy, 200, lit, 0.12);
   }
 
   function drawGate(t, open) {
