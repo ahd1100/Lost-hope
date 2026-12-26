@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var SC = LH.scenes = {};
-  var GY = 392;
+  var GY = 420;
 
   var STOPS = ['المستشفى', 'الشوارع', 'محطة الوقود', 'الأنفاق', 'الشارع الرئيسي', 'المدرسة', 'القبو'];
   var ORDER = { hospital: 0, streets: 1, gas: 2, tunnels: 3, mainst: 4, school: 5 };
@@ -71,7 +71,7 @@
   function zombies(c, W, t, n, seed) {
     var r = rng(seed);
     for (var i = 0; i < n; i++) {
-      var x = ((r() * W) + t * (4 + r() * 6)) % W, s = 0.55 + r() * 0.25, y = GY - 3, b = Math.sin(t * 2.4 + i) * 2, col = 'rgba(8,10,14,.85)';
+      var x = ((r() * W) + t * (4 + r() * 6)) % W, s = 0.95 + r() * 0.25, y = GY - 3, b = Math.sin(t * 2.4 + i) * 2, col = '#4f6b4a';
       circ(c, x + 6 * s, y - 76 * s + b, 10 * s, col);
       poly(c, [x - 9 * s, y - 68 * s + b, x + 12 * s, y - 66 * s + b, x + 8 * s, y - 32 * s, x - 9 * s, y - 32 * s], col);
       rect(c, x - 8 * s, y - 34 * s, 6 * s, 34 * s, col); rect(c, x + 3 * s, y - 34 * s, 6 * s, 34 * s, col);
@@ -80,7 +80,7 @@
     }
   }
   function hospitalFacade(c, x, t) {
-    rect(c, x, GY - 250, 190, 250, '#2b333c'); rect(c, x, GY - 258, 190, 10, '#39434e');
+    rect(c, x, GY - 250, 190, 250, '#7f93a8'); rect(c, x, GY - 258, 190, 10, '#a8bacd');
     for (var wy = 0; wy < 4; wy++) for (var wx = 0; wx < 4; wx++) rect(c, x + 16 + wx * 44, GY - 226 + wy * 40, 28, 24, (wx + wy * 3) % 7 === 2 ? '#c9a75a' : '#10151b');
     rect(c, x + 76, GY - 300, 40, 40, '#d8d5cc'); rect(c, x + 91, GY - 294, 10, 28, '#c0281f'); rect(c, x + 82, GY - 285, 28, 10, '#c0281f');
     rect(c, x + 62, GY - 72, 66, 72, '#07090c');
@@ -90,11 +90,11 @@
   var DRAW = {
     /* المستشفى ← شوارع المدينة */
     hospital: function (c, W, H, t, gx) {
-      sky(c, W, H, ['#0b1026', '#3b2440', '#b0522c']); moon(c, W * 0.6, 118);
-      skyline(c, W, 11, t * 3, GY, 110, 120, '#2a1c2c', 'rgba(255,190,90,.7)');
-      skyline(c, W, 29, t * 8, GY, 60, 90, '#140f19', 'rgba(255,170,80,.55)');
-      road(c, W, H, '#17171d', '#8d7b3c');
-      wreck(c, W * 0.42, GY - 2, 1, '#4a2320'); flames(c, W * 0.42 + 138, GY - 30, 0.7, t);
+      sky(c, W, H, ['#2c3f7a', '#9a5a7c', '#ffa25c']); moon(c, W * 0.6, 118);
+      skyline(c, W, 11, t * 3, GY, 110, 120, '#7a4a6a', '#ffd98a');
+      skyline(c, W, 29, t * 8, GY, 60, 90, '#42304c', '#ffc368');
+      road(c, W, H, '#4a4a58', '#f2d25a');
+      wreck(c, W * 0.42, GY - 2, 1, '#b0392e'); flames(c, W * 0.42 + 138, GY - 30, 0.7, t);
       lamp(c, gx - 60, t); lamp(c, gx + 190, t + 2);
       sign(c, gx + 70, GY - 150, 190, 'شوارع المدينة', '#1f5b45', '#f1efe6'); rect(c, gx + 68, GY - 116, 5, 116, '#0a0c10');
       zombies(c, W, t, 4, 5);
@@ -102,9 +102,9 @@
     },
     /* الشوارع ← محطة الوقود */
     streets: function (c, W, H, t, gx) {
-      sky(c, W, H, ['#070b18', '#1c2036', '#63372a']); moon(c, W * 0.2, 112);
-      skyline(c, W, 41, t * 3, GY, 60, 110, '#151526', 'rgba(255,190,90,.45)');
-      road(c, W, H, '#191a1f', null);
+      sky(c, W, H, ['#1d3568', '#4a5c94', '#e08a5a']); moon(c, W * 0.2, 112);
+      skyline(c, W, 41, t * 3, GY, 60, 110, '#384070', '#ffd98a');
+      road(c, W, H, '#474a57', null);
       var sx = gx - 130;
       glow(c, sx + 170, GY - 100, 260, '255,200,120', 0.26);
       rect(c, sx, GY - 200, 340, 34, '#b7372b'); rect(c, sx, GY - 168, 340, 6, '#f0e3c0');
@@ -114,7 +114,7 @@
         rect(c, sx + p, GY - 70, 38, 70, '#c9c2ae'); rect(c, sx + p + 6, GY - 62, 26, 20, '#16241c'); rect(c, sx + p + 6, GY - 34, 26, 6, '#b7372b');
         c.strokeStyle = '#0a0a0a'; c.lineWidth = 3; c.beginPath(); c.moveTo(sx + p + 38, GY - 48); c.quadraticCurveTo(sx + p + 62, GY - 30, sx + p + 40, GY - 8); c.stroke();
       });
-      rect(c, W * 0.3, GY - 84, 150, 76, '#3d4a52'); rect(c, W * 0.3 + 150, GY - 62, 50, 54, '#2b353c');
+      rect(c, W * 0.3, GY - 84, 150, 76, '#7a95a6'); rect(c, W * 0.3 + 150, GY - 62, 50, 54, '#56707f');
       [24, 70, 176].forEach(function (p) { circ(c, W * 0.3 + p, GY - 6, 14, '#050608'); });
       flames(c, W * 0.3 + 60, GY - 82, 1.1, t);
       lamp(c, W * 0.12, t);
@@ -122,25 +122,25 @@
     },
     /* محطة الوقود ← الأنفاق */
     gas: function (c, W, H, t, gx) {
-      sky(c, W, H, ['#05070f', '#121a2c', '#2f3346']); moon(c, W * 0.38, 116);
-      skyline(c, W, 53, t * 3, GY, 90, 120, '#10131f', 'rgba(150,200,255,.35)');
-      road(c, W, H, '#15181d', null);
+      sky(c, W, H, ['#14325c', '#2f6488', '#86b8c4']); moon(c, W * 0.38, 116);
+      skyline(c, W, 53, t * 3, GY, 90, 120, '#2c4a6a', '#d4f0ff');
+      road(c, W, H, '#3f4a56', null);
       var x = gx - 60;
-      rect(c, x, GY - 210, 260, 210, '#3b3f47'); rect(c, x - 16, GY - 226, 292, 20, '#565b64');
+      rect(c, x, GY - 210, 260, 210, '#8a909c'); rect(c, x - 16, GY - 226, 292, 20, '#b4bac4');
       for (var by = GY - 196; by < GY; by += 18) rect(c, x, by, 260, 2, 'rgba(0,0,0,.3)');
       c.fillStyle = '#030406'; c.beginPath(); c.moveTo(x + 40, GY); c.lineTo(x + 40, GY - 100); c.arc(x + 130, GY - 100, 90, Math.PI, 0); c.lineTo(x + 220, GY); c.fill();
       for (var s = 0; s < 6; s++) rect(c, x + 52 + s * 10, GY - 10 - s * 12, 156 - s * 20, 4, 'rgba(120,200,255,' + (0.3 - s * 0.045) + ')');
       glow(c, x + 130, GY - 70, 110, '110,190,255', 0.2 + 0.08 * Math.sin(t * 7));
       sign(c, x + 130, GY - 216, 210, 'محطة الميناء', '#1d3f73', '#eef3ff');
-      lamp(c, W * 0.2, t); wreck(c, W * 0.34, GY - 2, 0.85, '#2c3a45');
+      lamp(c, W * 0.2, t); wreck(c, W * 0.34, GY - 2, 0.85, '#d8a23a');
     },
     /* الأنفاق ← الشارع الرئيسي (طلوع الفجر) */
     tunnels: function (c, W, H, t, gx) {
-      sky(c, W, H, ['#1a2547', '#7a4a60', '#eaa05c']);
+      sky(c, W, H, ['#4f74c4', '#e08a96', '#ffd27a']);
       glow(c, W * 0.55, GY - 70, 280, '255,215,140', 0.75); circ(c, W * 0.55, GY - 70, 38, '#ffe1a0');
-      skyline(c, W, 67, t * 3, GY, 130, 150, '#4a2f46', 'rgba(255,220,150,.5)');
-      skyline(c, W, 71, t * 8, GY, 70, 110, '#231a2a', null);
-      road(c, W, H, '#222028', '#c9b25a');
+      skyline(c, W, 67, t * 3, GY, 130, 150, '#a06a82', '#fff0b8');
+      skyline(c, W, 71, t * 8, GY, 70, 110, '#5c4266', null);
+      road(c, W, H, '#575262', '#ffe070');
       var bx = gx - 40;
       rect(c, bx, GY - 108, 240, 92, '#a4552a'); rect(c, bx, GY - 108, 240, 10, '#c97a42');
       for (var i = 0; i < 6; i++) rect(c, bx + 14 + i * 37, GY - 90, 28, 32, i === 2 ? '#0a0c10' : '#27333f');
@@ -154,17 +154,17 @@
     },
     /* الشارع الرئيسي ← المدرسة القديمة */
     mainst: function (c, W, H, t, gx) {
-      sky(c, W, H, ['#060a16', '#1b2238', '#4a3848']); moon(c, W * 0.16, 108);
-      skyline(c, W, 83, t * 3, GY, 40, 80, '#111524', null);
-      road(c, W, H, '#17191c', null);
+      sky(c, W, H, ['#22356b', '#6a5a96', '#e8907a']); moon(c, W * 0.16, 108);
+      skyline(c, W, 83, t * 3, GY, 40, 80, '#3a3766', null);
+      road(c, W, H, '#474653', null);
       var x = gx - 190;
-      rect(c, x, GY - 200, 420, 200, '#5a3b32'); poly(c, [x - 14, GY - 200, x + 210, GY - 276, x + 434, GY - 200], '#3b2823');
+      rect(c, x, GY - 200, 420, 200, '#b8664a'); poly(c, [x - 14, GY - 200, x + 210, GY - 276, x + 434, GY - 200], '#7e3f31');
       for (var wy = 0; wy < 3; wy++) for (var wx = 0; wx < 8; wx++) if (!(wy === 2 && wx > 2 && wx < 5)) {
         var wxx = x + 20 + wx * 49, wyy = GY - 180 + wy * 56, lit = wx === 6 && wy === 0 && Math.sin(t * 5) < 0.8;
         rect(c, wxx, wyy, 30, 36, lit ? '#e6bc66' : '#11151c'); rect(c, wxx + 14, wyy, 2, 36, '#2c1d18');
       }
       circ(c, x + 210, GY - 228, 20, '#d8d0b8'); c.strokeStyle = '#222'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x + 210, GY - 228); c.lineTo(x + 210, GY - 242); c.moveTo(x + 210, GY - 228); c.lineTo(x + 220, GY - 224); c.stroke();
-      rect(c, x + 170, GY - 86, 80, 86, '#160e0c'); rect(c, x + 208, GY - 86, 3, 86, '#3b2823');
+      rect(c, x + 170, GY - 86, 80, 86, '#160e0c'); rect(c, x + 208, GY - 86, 3, 86, '#7e3f31');
       sign(c, x + 210, GY - 124, 200, 'المدرسة القديمة', '#1d2a22', '#e8dfc4');
       for (var f = 0; f < W; f += 26) { if (f > gx - 20 && f < gx + 70) continue; rect(c, f, GY - 46, 5, 46, '#07090c'); poly(c, [f - 1, GY - 46, f + 2.5, GY - 55, f + 6, GY - 46], '#07090c'); }
       rect(c, 0, GY - 36, gx - 20, 4, '#07090c'); rect(c, gx + 72, GY - 36, W, 4, '#07090c');
@@ -172,9 +172,9 @@
     },
     /* المدرسة ← القبو الأخير */
     school: function (c, W, H, t, gx) {
-      rect(c, 0, 0, W, H, '#14110f');
-      for (var by = 70; by < GY; by += 30) for (var bx = (by / 30) % 2 ? -40 : 0; bx < W; bx += 80) rect(c, bx, by, 76, 26, '#241c19');
-      road(c, W, H, '#100e0d', null);
+      rect(c, 0, 0, W, H, '#4a3c36');
+      for (var by = 70; by < GY; by += 30) for (var bx = (by / 30) % 2 ? -40 : 0; bx < W; bx += 80) rect(c, bx, by, 76, 26, '#6e5750');
+      road(c, W, H, '#443833', null);
       rect(c, 0, 92, W, 12, '#3a3330'); for (var p = 60; p < W; p += 240) { rect(c, p, 86, 16, 24, '#4a4240'); }
       var x = gx - 20;
       glow(c, x + 80, GY - 70, 260, '255,190,100', 0.5);
@@ -191,19 +191,17 @@
     }
   };
 
-  /* خريطة التقدم أعلى الشاشة */
-  function progress(c, W, from, p) {
-    var x0 = 250, x1 = W - 60, y = 40, n = STOPS.length, step = (x1 - x0) / (n - 1);
-    rect(c, x0 - 40, 12, x1 - x0 + 80, 62, 'rgba(0,0,0,.55)');
-    rect(c, x0, y - 2, x1 - x0, 4, '#4a4a50'); rect(c, x0, y - 2, step * (from + p), 4, '#e0b64a');
-    c.font = '14px Cairo, sans-serif'; c.textAlign = 'center'; c.direction = 'rtl';
-    for (var i = 0; i < n; i++) {
-      var on = i <= from || (i === from + 1 && p >= 1);
-      circ(c, x0 + i * step, y, i === from + 1 ? 9 : 7, on ? '#e0b64a' : (i === from + 1 ? '#c0281f' : '#55565c'));
-      c.fillStyle = i === from + 1 ? '#fff' : '#b9b4a8'; c.fillText(STOPS[i], x0 + i * step, 66, step - 6);
-    }
-    circ(c, x0 + step * (from + p), y, 5, '#fff');
-    c.direction = 'ltr'; c.textAlign = 'left';
+  /* عنوان كبير: من أين وإلى أين */
+  function header(c, W, from) {
+    rect(c, 0, 0, W, 92, '#0b0d14'); rect(c, 0, 92, W, 3, '#e0b64a');
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl';
+    c.font = 'bold 38px Cairo, sans-serif';
+    c.fillStyle = '#c9c4b8'; c.fillText(STOPS[from], W / 2 + 230, 40, 300);
+    c.fillStyle = '#ffd15c'; c.fillText(STOPS[from + 1], W / 2 - 230, 40, 300);
+    c.fillText('←', W / 2, 40);
+    var n = STOPS.length;
+    for (var i = 0; i < n; i++) rect(c, W / 2 + (n / 2 - 1 - i) * 46 + 4, 72, 38, 8, i <= from ? '#e0b64a' : (i === from + 1 ? '#e0443a' : '#3a3d48'));
+    c.direction = 'ltr'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   }
 
   SC.draw = function (c, W, H, key, t) {
@@ -217,7 +215,7 @@
     c.globalAlpha = alpha;
     LH.chars.rig(c, x, GY, { style: 'adam', pal: LH.chars.PAL_ADAM, face: 1, t: t, phase: t * 5.2, speed: wp > 0 && wp < 1 ? 0.55 : 0, arms: 'idle', kneePads: true, scale: 2.1 });
     c.globalAlpha = 1;
-    progress(c, W, ORDER[key], wp);
+    header(c, W, ORDER[key]);
     c.restore();
   };
 })();

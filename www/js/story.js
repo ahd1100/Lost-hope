@@ -10,7 +10,7 @@
   'use strict';
   var $ = LH.$;
   var S = LH.story = { active: false };
-  var cv, c, W = 960, H = 540, st = null, prevScene = 'play', grain = null;
+  var cv, c, W = 960, H = 540, K = 1, st = null, prevScene = 'play', grain = null;
 
   /* ---------- مواصفات المشاهد ---------- */
   var SCENES = {
@@ -39,7 +39,10 @@
   function fit() {
     if (!cv) return;
     var vw = window.innerWidth, vh = window.innerHeight;
-    W = Math.round(LH.clamp(540 * vw / vh, 800, 1280)); H = 540; cv.width = W; cv.height = H;
+    W = Math.round(LH.clamp(540 * vw / vh, 800, 1280)); H = 540;
+    /* دقة الرسم بحسب شاشة الموبايل الفعلية حتى لا تظهر الصورة مغبّشة */
+    K = LH.clamp(vh * (window.devicePixelRatio || 1) / H, 1, 2.5);
+    cv.width = Math.round(W * K); cv.height = Math.round(H * K);
   }
 
   /* ---------- مشغّل الصفحات ---------- */
@@ -54,6 +57,7 @@
     ['menu', 'pause', 'inventory', 'note', 'dialog'].forEach(function (s) { $(s).classList.add('hidden'); });
     $('story').classList.remove('hidden');
     $('story').classList.toggle('mem', opts.mode === 'mem');
+    $('story').classList.toggle('walk', opts.mode === 'walk');
     st = { pages: pages, i: -1, t: 0, all: 0, opts: opts, cb: cb, wasHud: wasHud, wasTouch: wasTouch, typed: 0, full: false, wait: 0, fade: 1, out: 0, openT: 0, gateSound: false, sfxT: 2.5, finishing: false };
     $('story-title').style.opacity = 0; $('story-text').textContent = ''; $('story-hint').style.opacity = 0;
     $('story-skip').style.display = opts.noSkip ? 'none' : 'block';
@@ -163,18 +167,18 @@
       st.out += dt * 0.9;
       if (st.out >= 1) { finish(false); return; }
     }
-    if (st.fade > 0) st.fade = Math.max(0, st.fade - dt * 0.8);
+    if (st.fade > 0) st.fade = Math.max(0, st.fade - dt * (st.opts.mode === 'walk' ? 2.5 : 0.8));
     draw(dt);
   };
 
   function draw(dt) {
     var key = st.scene || 'city', t = st.all;
-    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.setTransform(K, 0, 0, K, 0, 0);
     if (key.indexOf('mem_') === 0) drawMemory(key.slice(4), t);
     else if (st.opts.mode === 'walk') LH.scenes.draw(c, W, H, key, t);
     else drawScene(SCENES[key] || SCENES.city, key, t);
     /* حبيبات وتعتيم */
-    c.save(); c.globalAlpha = 0.9; c.translate(Math.random() * 96 | 0, Math.random() * 96 | 0); c.fillStyle = grain; c.fillRect(-96, -96, W + 96, H + 96); c.restore();
+    if (st.opts.mode !== 'walk') { c.save(); c.globalAlpha = 0.9; c.translate(Math.random() * 96 | 0, Math.random() * 96 | 0); c.fillStyle = grain; c.fillRect(-96, -96, W + 96, H + 96); c.restore(); }
     var a = Math.max(st.fade, st.out);
     if (a > 0) { c.fillStyle = 'rgba(0,0,0,' + Math.min(1, a) + ')'; c.fillRect(0, 0, W, H); }
   }

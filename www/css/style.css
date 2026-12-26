@@ -329,3 +329,8 @@ body.drive #grain { opacity: .08; }
   .lg-title { font-size: 19px; }
   .lg-sub { display: none; }
 }
+
+/* ===== مشاهد الانتقال بين المراحل: صورة نظيفة ونص في شريط أسفلها ===== */
+#story.walk::before, #story.walk #story-title, #story.walk #story-hint { display: none; }
+#story.walk #story-text { bottom: 0; left: 0; right: 0; height: 17%; min-height: 0; display: flex; align-items: center; justify-content: center; background: #0b0d14; border-top: 3px solid #e0b64a; color: #fff; font-family: var(--f-ui); font-weight: 700; font-size: clamp(16px, 5vh, 30px); text-shadow: none; line-height: 1.4; }
+#story.walk #story-skip { top: auto; bottom: calc(3% + var(--sb)); }
